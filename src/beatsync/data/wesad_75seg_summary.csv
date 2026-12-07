@@ -1,9 +1,12 @@
-method_id,method_label,median_error_s,mean_max_error_s,rate_lt_100ms,rate_lt_50ms,rate_lt_30ms,heldout_median_error_s,heldout_rate_lt_150ms,n_segments
-motion_theil_sen,Motion Envelope + Theil-Sen,43.171667,42.911815,0.013333,0.013333,0.0,42.989179,0.0,75
-coarse_ibi_ols,Coarse Lock + Nearest-Beat OLS,0.039622,0.235246,0.506667,0.24,0.146667,0.405851,0.013333,75
-unshifted_top1_theil_sen,Unshifted Window Top-1 + Theil-Sen,22.634834,32.203415,0.333333,0.32,0.28,22.573197,0.173333,75
-ablation_no_coarse,Ablation: Without Coarse Lock,15.667703,34.02511,0.36,0.36,0.293333,15.515032,0.173333,75
-ablation_coarse_ols,Ablation: Coarse Lock + OLS,0.015351,0.067802,0.853333,0.653333,0.466667,0.107702,0.386667,75
-ablation_no_rescue,Ablation: Without Sub-Period Rescue,0.008469,0.02229,0.986667,0.92,0.8,0.086128,0.466667,75
-ablation_no_ptt,Ablation: Without PTT Prior,0.008855,0.019865,1.0,0.92,0.8,0.265854,0.013333,75
-beatsync_full,beatsync (Full Pipeline),0.008855,0.019865,1.0,0.92,0.8,0.084842,0.466667,75
+method_id,method_label,metric,median_error_s,p95_error_s,rate_lt_100ms,rate_lt_50ms,med_drift_err_ppm,heldout_median_error_s,heldout_p95_error_s,heldout_rate_lt_100ms,n_segments,n_heldout_segments
+motion_theil_sen,Motion + Theil-Sen,injection_recovery_consistency_own_native_reference,55.399225,94.2804,0.04,0.013,991.44,50.372916,89.516405,0.06,75,50
+sedys_2026,Sedys et al. (2026),injection_recovery_consistency_own_native_reference,0.071915,0.903953,0.293,0.107,201.86,0.07693,1.015815,0.34,75,50
+ibi_xcorr_theil_sen,IBI-XCorr + Theil-Sen,injection_recovery_consistency_own_native_reference,0.061956,1.410502,0.4,0.227,172.56,0.044472,0.36816,0.5,75,50
+hr_dtw_affine,HR-DTW + Affine,injection_recovery_consistency_own_native_reference,0.24688,4.912759,0.04,0.0,292.48,0.243831,1.259481,0.06,75,50
+coarse_nearest_ols,Coarse + Nearest-Beat OLS,injection_recovery_consistency_own_native_reference,0.027151,0.962636,0.613,0.427,90.44,0.027814,1.464858,0.56,75,50
+event_ransac,Event-Set RANSAC,injection_recovery_consistency_own_native_reference,0.018054,0.924913,0.627,0.547,28.82,0.020422,1.441015,0.6,75,50
+ablation_coarse_only,Single-Scale Coarse (120 ms),injection_recovery_consistency_own_native_reference,0.010653,0.054379,0.907,0.867,21.87,0.010583,0.043097,0.94,75,50
+ablation_fine_only,Single-Scale Fine (35 ms),injection_recovery_consistency_own_native_reference,0.010461,0.084437,0.907,0.787,15.38,0.011382,286.938546,0.92,75,50
+ablation_no_rescue,Ablation: No Slip Rescue,injection_recovery_consistency_own_native_reference,0.010925,0.051293,0.92,0.827,15.22,0.011055,0.034813,0.94,75,50
+beatsync_affine,beatsync (Affine),injection_recovery_consistency_own_native_reference,0.010516,0.043114,0.947,0.84,16.33,0.011055,0.027128,0.96,75,50
+beatsync_local_tv,beatsync (Local-TV),injection_recovery_consistency_own_native_reference,0.007915,0.046232,0.92,0.853,12.55,0.00892,0.016497,0.96,75,50

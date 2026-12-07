@@ -1,0 +1,101 @@
+{
+  "threshold_ms": 300.0,
+  "groups": {
+    "BIDMC_15": {
+      "n": 15,
+      "beat_scale_errors": {
+        "Ablation: No Slip Rescue": 0,
+        "Coarse + Nearest-Beat OLS": 3,
+        "Event-Set RANSAC": 3,
+        "HR-DTW + Affine": 8,
+        "IBI-XCorr + Theil-Sen": 3,
+        "Sedys et al. (2026)": 8,
+        "Single-Scale Coarse (120 ms)": 0,
+        "Single-Scale Fine (35 ms)": 0,
+        "beatsync (Full)": 0
+      },
+      "beatsync_vs": {
+        "Event-Set RANSAC": {
+          "wilcoxon_one_sided_p": 0.339385986328125
+        },
+        "Coarse + Nearest-Beat OLS": {
+          "wilcoxon_one_sided_p": 0.126190185546875
+        }
+      }
+    },
+    "MIMIC_AF": {
+      "n": 19,
+      "beat_scale_errors": {
+        "Ablation: No Slip Rescue": 0,
+        "Coarse + Nearest-Beat OLS": 0,
+        "Event-Set RANSAC": 0,
+        "HR-DTW + Affine": 2,
+        "IBI-XCorr + Theil-Sen": 0,
+        "Sedys et al. (2026)": 0,
+        "Single-Scale Coarse (120 ms)": 0,
+        "Single-Scale Fine (35 ms)": 0,
+        "beatsync (Full)": 0
+      },
+      "beatsync_vs": {
+        "Event-Set RANSAC": {
+          "wilcoxon_one_sided_p": 0.2974433898925781
+        },
+        "Coarse + Nearest-Beat OLS": {
+          "wilcoxon_one_sided_p": 0.010206222534179688
+        }
+      }
+    },
+    "MIMIC_NonAF": {
+      "n": 17,
+      "beat_scale_errors": {
+        "Ablation: No Slip Rescue": 1,
+        "Coarse + Nearest-Beat OLS": 5,
+        "Event-Set RANSAC": 5,
+        "HR-DTW + Affine": 6,
+        "IBI-XCorr + Theil-Sen": 7,
+        "Sedys et al. (2026)": 9,
+        "Single-Scale Coarse (120 ms)": 2,
+        "Single-Scale Fine (35 ms)": 0,
+        "beatsync (Full)": 1
+      },
+      "beatsync_vs": {
+        "Event-Set RANSAC": {
+          "wilcoxon_one_sided_p": 0.087127685546875
+        },
+        "Coarse + Nearest-Beat OLS": {
+          "wilcoxon_one_sided_p": 0.10344696044921875
+        }
+      }
+    }
+  },
+  "pooled_sinus_rhythm": {
+    "n": 32,
+    "beat_scale_errors": {
+      "Ablation: No Slip Rescue": 1,
+      "Coarse + Nearest-Beat OLS": 8,
+      "Event-Set RANSAC": 8,
+      "HR-DTW + Affine": 14,
+      "IBI-XCorr + Theil-Sen": 10,
+      "Sedys et al. (2026)": 17,
+      "Single-Scale Coarse (120 ms)": 2,
+      "Single-Scale Fine (35 ms)": 0,
+      "beatsync (Full)": 1
+    },
+    "beatsync_vs": {
+      "Event-Set RANSAC": {
+        "discordant": [
+          7,
+          0
+        ],
+        "exact_mcnemar_two_sided_p": 0.015625
+      },
+      "Coarse + Nearest-Beat OLS": {
+        "discordant": [
+          7,
+          0
+        ],
+        "exact_mcnemar_two_sided_p": 0.015625
+      }
+    }
+  }
+}

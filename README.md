@@ -2,16 +2,27 @@
 
 **Dual-scale cardiac event cross-correlation and cycle-slip-resilient clock synchronization for asynchronous multi-device wearables.**
 
-`beatsync` recovers large startup clock offsets (up to +/-30 minutes), linear oscillator crystal drift (ppm), and hardware filter latencies between independent chest electrocardiography (ECG) and peripheral wrist photoplethysmography (PPG) devices without requiring shared hardware master clocks, synchronization taps, or motion-rich intervals.
+`beatsync` (v0.2.1) recovers large startup clock offsets (search range +/-30 minutes; real WESAD offsets of 15-24 minutes recovered), linear or slowly time-varying oscillator crystal drift, and clock jumps between independent chest electrocardiography (ECG) and peripheral photoplethysmography (PPG) devices without requiring shared hardware master clocks, synchronization taps, or motion-rich intervals.
+
+> **Identifiability Note**: From asynchronous cardiac events alone, the recovered startup intercept lumps unknown hardware pipeline delay and physiological pulse arrival time (PAT) into a single constant (`a_est = delta_0 - d_hw - tau_PAT + tau_0`). Drift rate (`b`), relative alignment, and time-varying drift trajectory are identifiable without external calibration while PAT + device delay remain stable; absolute alignment requires a one-time per-device calibration of the combined delay. On raw 90-118 min WESAD sessions, calibrated local-tracking error is `32.6 ms` at the official start marker and `223 ms` against independent end-of-session wrist-ACC double-taps across nine valid sessions (see below).
 
 ## Core Methodology
 
 1. **Stage 1 — Cardiac Event Extraction & Dual-Scale Gaussian Impulse Encoding (`events.py`)**
-   Zero-phase Butterworth bandpass filtering (`5-25 Hz` ECG, `0.7-3.5 Hz` PPG), non-interpolating short-IBI artifact suppression (`< 0.50 * median_IBI`), and projection onto uniform impulse grids convolved with both a drift-tolerant wide Gaussian kernel (`sigma_w = 120 ms`) and a sub-sample narrow kernel (`sigma_n = 35 ms`).
+   Zero-phase Butterworth bandpass filtering (`5-25 Hz` ECG, `0.7-3.5 Hz` PPG), configurable PPG fiducial detection (`systolic`, `max_slope`, `foot`), non-interpolating short-IBI artifact suppression (`< 0.50 * median_IBI`), and projection onto uniform 64 Hz impulse grids convolved with both a drift-tolerant wide Gaussian kernel (`sigma_w = 120 ms`) and a sub-sample narrow kernel (`sigma_n = 35 ms`).
 2. **Stage 2 — Coarse Global FFT Lock & Sub-Period Multi-Peak Rescue (`xcorr.py`, `trajectory.py`)**
-   Overlap-normalized power-of-two real FFT cross-correlation locks global startup offset `delta_0`, followed by pulse transit time (`tau_PTT = 0.25 s`) compensated sliding windows extracting top-K parabolic sub-sample peaks. When wrist motion induces integer-period cycle slips (`+/- 1 IBI`), cross-half anchor consensus scoring and secondary-peak rescue recover the true physiological trajectory.
-3. **Stage 3 — Iterative-MAD Theil-Sen Drift Fitting & Jump Segmentation (`trajectory.py`, `segments.py`)**
-   Pairwise median slope estimation with iterative Median Absolute Deviation outlier pruning, physical oscillator bounds (`+/- 1000 ppm`), percentile bootstrap 95% confidence intervals, and automatic timestamp-jump segmentation (`synchronize_segmented_streams`).
+   Overlap-normalized power-of-two real FFT cross-correlation locks global startup offset `delta_0`, followed by PAT-compensated (`tau_0 = 0.25 s`) sliding windows extracting top-K parabolic sub-sample peaks. When wrist motion induces integer-period cycle slips (`+/- 1 IBI`), cross-half anchor consensus scoring and secondary-peak rescue recover the true physiological trajectory.
+3. **Stage 3 — Affine Theil-Sen or Local Time-Varying Robust Trajectory & Jump Segmentation (`trajectory.py`, `segments.py`)**
+   - `trajectory_mode="affine"` (default for stationary 10-30 min windows): Iterative-MAD Theil-Sen drift fitting with physical oscillator bounds (`+/- 1000 ppm`) and percentile bootstrap 95% CIs.
+   - `trajectory_mode="local_robust"` (v0.2.0+, recommended for multi-hour recordings with non-stationary relative drift): Overlapping local robust block estimation (`900 s` blocks, `300 s` step) smoothed via tricube-weighted local linear regression (`h = 480 s`).
+   - Automatic forward/backward clock-jump segmentation (`synchronize_segmented_streams`).
+
+## Multi-Cohort Validation Highlights (v0.2.1, Frozen Parameters)
+
+- **WESAD Held-Out Test (50 cubic-spline-warped segments, 10 unseen subjects, +/-90 s, +/-400 ppm)**: `beatsync (Local-TV)` achieves `8.92 ms` median injection-recovery error (`96.0% < 100 ms`, `P95 = 16.5 ms`, `13.2 ppm` drift error; subject-level one-sided Wilcoxon `p_Holm = 0.0098` vs. all six baselines), and `beatsync (Affine)` achieves `11.05 ms` (`96.0% < 100 ms`, `14.1 ppm`, `p_Holm = 0.0088`). This is consistency against each method's own native-stream estimate, not absolute accuracy. Six bug-free baselines range from `20.4 ms` (event RANSAC) and `27.8 ms` (nearest-beat OLS) to `50.4 s` (motion-only).
+- **WESAD 15 Unsynchronized Raw Hardware Sessions (90-118 min)**: Trimming 180 s from both ends of the raw ECG while retaining the full BVP for global locking (no ACC signals or tap times enter the cardiac fit), `local_robust` tracks 0.21-3.36 s of non-linear relative-timebase wander, cutting LOSO calibrated error at the official start marker **9.2x** vs. global affine (`32.6 ms` vs. `298.9 ms`; `28.9 ms` with development-only calibration). Against a direct 300-s start-to-end ECG-BVP lag check sharing Stage-1/2 primitives without Stage-3 regression, median disagreement is `45.8 ms` (`11.6x` below affine's `530.8 ms`; 13/15 within 66 ms, S5/S10 off by about one beat). Against independent end-of-session wrist-ACC double-taps (valid in 9/15 sessions; S13 excluded because its E4 stream ends ~25 s before its tap), LOSO error is `223 ms` (`170 ms` on 6 test sessions; `350 ms` affine): `<= 83 ms` in 4/9 sessions and `223-416 ms` in five (S3, S6-S9) where the fitted shift differs from the tap-based shift by `0.28-0.38 s` (changes in combined PAT + device delay could contribute).
+- **Clinical & Arrhythmia Cohorts (Zero Re-Tuning, shared-clock truth)**: PhysioNet BIDMC (`n=15`, fingertip PPG) `35.4 ms` LOSO (`86.7% < 100 ms`); PhysioNet MIMIC PERform AF (`n=19` AF / `n=17` Non-AF) `28.7 ms` (`94.7% < 100 ms`) and `29.3 ms` (`76.5% < 100 ms`). Event RANSAC is close on clean/AF segments (`36.1 / 26.9 / 49.6 ms`) but exhibits more beat-scale errors (`>300 ms`) in sinus rhythm (`8/32` vs. `1/32` for `beatsync`).
+- **Ambulatory Motion (PPG-DaLiA, `n=15`) & Simulated Cadence Gating (`benchmarks/`)**: `100%` sitting, `93.3%` driving, `80.0%` cycling, `71.4-73.3%` walking/stairs. Under simulated 1.85-2.15 Hz gait cadence (`SNR <= 0 dB`), PPG-only false locks reach `60.0-72.5%`; in the benchmark simulation (`benchmarks/run_e5_e6_external_cohorts.py`), a spectral gate supplied with the known injected cadence rejects all `40/40` windows per condition at `0, -5, -10 dB` (retaining `39/40` at `+10 dB` and `27/40` at `+5 dB`).
 
 ## Installation
 
@@ -77,6 +88,10 @@ beatsync sync --ecg chest.csv --ppg wrist.csv --fs-ecg 250 --fs-ppg 64 --out-jso
 - `fft_xcorr` agrees with `scipy.signal.correlate(..., method="direct")` within `< 1e-12` while achieving `> 100x` speedup on multi-minute recordings.
 - `fit_theil_sen_drift` matches `scipy.stats.theilslopes` within `< 1e-14`.
 - `bandpass_zero_phase` matches `scipy.signal.butter` + `filtfilt` identically (`< 1e-12`).
+
+## Reproducing the Paper
+
+`benchmarks/` contains every script behind the revised IEEE Sensors Letters manuscript (development-split freezing, six baselines and ablations, raw WESAD start/end audit, BIDMC, MIMIC PERform AF, PPG-DaLiA, non-ideal clock tests, figures), together with the result tables and figures used in the paper. Datasets are not redistributed; see `benchmarks/README.md` for sources, the expected data layout and the run order.
 
 ## Documentation & Contributing
 

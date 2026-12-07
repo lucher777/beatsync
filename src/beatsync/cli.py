@@ -130,7 +130,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     else:
         print("=== Live 5-Subject WESAD 15-min Event Cohort ===")
         print(df_live.to_string(index=False))
-        print("\n=== Archived 75-Segment Benchmark Summary ===")
+        print("\n=== Archived 75-Segment Benchmark Summary (injection-recovery consistency: each method vs. its own native-stream estimate; errors in s) ===")
         print(df_sum[["method_id", "median_error_s", "rate_lt_100ms", "rate_lt_50ms", "heldout_median_error_s"]].to_string(index=False))
     return 0
 
@@ -173,6 +173,8 @@ def _cmd_sync(args: argparse.Namespace) -> int:
         ptt_prior_s=args.ptt,
         max_coarse_lag_s=args.max_lag,
         bootstrap_draws=args.bootstrap,
+        trajectory_mode=args.trajectory_mode,
+        ppg_fiducial=args.fiducial,
     )
     res = synchronize_clocks(
         ecg=ecg,
@@ -228,8 +230,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--fs-ppg", type=float, default=64.0, help="PPG sampling frequency in Hz")
     p_sync.add_argument("--ecg-col", type=str, default="ecg", help="ECG CSV column name or 0-based index")
     p_sync.add_argument("--ppg-col", type=str, default="ppg", help="PPG CSV column name or 0-based index")
-    p_sync.add_argument("--ptt", type=float, default=0.25, help="Pulse transit time prior in seconds")
+    p_sync.add_argument("--ptt", type=float, default=0.25, help="Pulse arrival time (PAT/PTT) prior in seconds")
     p_sync.add_argument("--max-lag", type=float, default=1800.0, help="Max coarse lag search bound in seconds")
+    p_sync.add_argument("--trajectory-mode", choices=["affine", "local_robust"], default="affine", help="Trajectory model: affine or local_robust for non-stationary drift")
+    p_sync.add_argument("--fiducial", choices=["systolic", "max_slope", "foot"], default="systolic", help="PPG cardiac event fiducial detector")
     p_sync.add_argument("--bootstrap", type=int, default=200, help="Bootstrap replicates for 95 percent CIs")
     p_sync.add_argument("--out-json", type=Path, default=None, help="Optional path to save JSON sync result")
     p_sync.add_argument("--json", action="store_true", help="Emit structured JSON output")

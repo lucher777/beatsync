@@ -1,0 +1,119 @@
+{
+  "Ablation: No Slip Rescue": {
+    "statistic": 2.0,
+    "p_raw": 0.5,
+    "median_diff_ms": 0.0,
+    "p_holm": 1.0
+  },
+  "Coarse + Nearest-Beat OLS": {
+    "statistic": 55.0,
+    "p_raw": 0.0009765625,
+    "median_diff_ms": 17.22144660722602,
+    "p_holm": 0.0087890625
+  },
+  "Event-Set RANSAC": {
+    "statistic": 54.0,
+    "p_raw": 0.001953125,
+    "median_diff_ms": 10.311511035753007,
+    "p_holm": 0.0087890625
+  },
+  "HR-DTW + Affine": {
+    "statistic": 55.0,
+    "p_raw": 0.0009765625,
+    "median_diff_ms": 236.89635394718445,
+    "p_holm": 0.0087890625
+  },
+  "IBI-XCorr + Theil-Sen": {
+    "statistic": 55.0,
+    "p_raw": 0.0009765625,
+    "median_diff_ms": 31.013812251211803,
+    "p_holm": 0.0087890625
+  },
+  "Motion + Theil-Sen": {
+    "statistic": 55.0,
+    "p_raw": 0.0009765625,
+    "median_diff_ms": 53673.430514685504,
+    "p_holm": 0.0087890625
+  },
+  "Sedys et al. (2026)": {
+    "statistic": 55.0,
+    "p_raw": 0.0009765625,
+    "median_diff_ms": 76.35071870060628,
+    "p_holm": 0.0087890625
+  },
+  "Single-Scale Coarse (120 ms)": {
+    "statistic": 28.0,
+    "p_raw": 0.5,
+    "median_diff_ms": 0.32281044031634565,
+    "p_holm": 1.0
+  },
+  "Single-Scale Fine (35 ms)": {
+    "statistic": 49.0,
+    "p_raw": 0.013671875,
+    "median_diff_ms": 0.15231375599489283,
+    "p_holm": 0.041015625
+  },
+  "_local_tv_vs_all": {
+    "Ablation: No Slip Rescue": {
+      "statistic": 45.0,
+      "p_raw": 0.0419921875,
+      "median_diff_ms": 2.414881780957112,
+      "p_holm": 0.1259765625
+    },
+    "Coarse + Nearest-Beat OLS": {
+      "statistic": 55.0,
+      "p_raw": 0.0009765625,
+      "median_diff_ms": 18.614292065263882,
+      "p_holm": 0.009765625
+    },
+    "Event-Set RANSAC": {
+      "statistic": 54.0,
+      "p_raw": 0.001953125,
+      "median_diff_ms": 12.86148218409977,
+      "p_holm": 0.009765625
+    },
+    "HR-DTW + Affine": {
+      "statistic": 55.0,
+      "p_raw": 0.0009765625,
+      "median_diff_ms": 235.81145228852907,
+      "p_holm": 0.009765625
+    },
+    "IBI-XCorr + Theil-Sen": {
+      "statistic": 55.0,
+      "p_raw": 0.0009765625,
+      "median_diff_ms": 34.08848664673769,
+      "p_holm": 0.009765625
+    },
+    "Motion + Theil-Sen": {
+      "statistic": 55.0,
+      "p_raw": 0.0009765625,
+      "median_diff_ms": 53674.05456154483,
+      "p_holm": 0.009765625
+    },
+    "Sedys et al. (2026)": {
+      "statistic": 55.0,
+      "p_raw": 0.0009765625,
+      "median_diff_ms": 75.21930819734823,
+      "p_holm": 0.009765625
+    },
+    "Single-Scale Coarse (120 ms)": {
+      "statistic": 43.0,
+      "p_raw": 0.0654296875,
+      "median_diff_ms": 2.2619377169039723,
+      "p_holm": 0.130859375
+    },
+    "Single-Scale Fine (35 ms)": {
+      "statistic": 48.0,
+      "p_raw": 0.0185546875,
+      "median_diff_ms": 2.7207522769076564,
+      "p_holm": 0.07421875
+    },
+    "beatsync (Affine)": {
+      "statistic": 40.0,
+      "p_raw": 0.1162109375,
+      "median_diff_ms": 1.2242394097384257,
+      "p_holm": 0.130859375
+    }
+  },
+  "_unit": "subject-level median error, n=10 paired subjects (S7-S17)"
+}

@@ -280,9 +280,10 @@ def fit_ibi_ols_baseline(
     hb_tgt = encode_gaussian_impulses(events.ppg_peaks_s, events.target_duration_s, fs, cfg.coarse_sigma_s)
     bound = min(cfg.max_coarse_lag_s, min(events.ref_duration_s, events.target_duration_s) * 0.65)
     lags_c, corr_c = fft_xcorr(hb_ref, hb_tgt, -bound, bound, grid_fs_hz=fs)
-    d0 = float(-(lags_c[int(np.argmax(corr_c))] - cfg.ptt_prior_s))
+    lag_c = float(lags_c[int(np.argmax(corr_c))])
+    d0 = float(cfg.ptt_prior_s - lag_c)
 
-    p_shifted = events.ppg_peaks_s + d0
+    p_shifted = events.ppg_peaks_s - lag_c
     idx_p = np.searchsorted(p_shifted, events.ecg_rpeaks_s)
     pair_t: list[float] = []
     pair_y: list[float] = []
@@ -291,10 +292,10 @@ def fit_ibi_ols_baseline(
         best_dp = None
         for jp in (pos - 1, pos, pos + 1):
             if 0 <= jp < events.n_ppg:
-                err = abs((events.ppg_peaks_s[jp] + d0) - r_time)
+                err = abs((events.ppg_peaks_s[jp] - lag_c) - r_time)
                 if err < best_err:
                     best_err = err
-                    best_dp = (float(r_time) - cfg.ptt_prior_s) - float(events.ppg_peaks_s[jp])
+                    best_dp = (float(r_time) + cfg.ptt_prior_s) - float(events.ppg_peaks_s[jp])
         if best_dp is not None:
             pair_t.append(float(r_time))
             pair_y.append(float(best_dp))

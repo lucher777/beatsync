@@ -94,6 +94,12 @@ class SyncConfig:
     min_slope_span_s: float = 60.0
     bootstrap_draws: int = 200
     random_seed: int = 2026
+    ppg_fiducial: str = "systolic"
+    trajectory_mode: str = "affine"
+    local_block_s: float = 900.0
+    local_block_step_s: float = 300.0
+    local_bandwidth_s: float = 480.0
+    local_min_neighbors: int = 8
 
     def __post_init__(self) -> None:
         if self.grid_fs_hz <= 0.0:
@@ -116,6 +122,10 @@ class SyncConfig:
             raise ValueError("max_drift_ppm must be positive")
         if self.mad_iterations < 0 or self.bootstrap_draws < 0:
             raise ValueError("mad_iterations and bootstrap_draws must be >= 0")
+        if self.ppg_fiducial not in ("systolic", "max_slope", "foot"):
+            raise ValueError(f"Unsupported ppg_fiducial: {self.ppg_fiducial!r}")
+        if self.trajectory_mode not in ("affine", "local_robust"):
+            raise ValueError(f"Unsupported trajectory_mode: {self.trajectory_mode!r}")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize configuration fields into a plain dictionary."""
@@ -306,6 +316,81 @@ class DriftFitResult:
 
 
 @dataclass(frozen=True)
+class TimeVaryingTrajectory:
+    """Non-stationary local robust Theil-Sen clock-offset trajectory."""
+
+    inlier_times_s: np.ndarray
+    inlier_offsets_s: np.ndarray
+    inlier_qualities: np.ndarray
+    bandwidth_s: float = 480.0
+    min_neighbors: int = 8
+    max_drift_ppm: float = 1000.0
+
+    def _eval_one(self, tq: float) -> tuple[float, float]:
+        sel_t = self.inlier_times_s
+        sel_y = self.inlier_offsets_s
+        if sel_t.size == 0:
+            return 0.0, 0.0
+        if sel_t.size < 3:
+            return float(np.median(sel_y)), 0.0
+        dists = np.abs(sel_t - tq)
+        nbr = dists <= self.bandwidth_s
+        if int(np.sum(nbr)) < self.min_neighbors:
+            order = np.argsort(dists)[: min(self.min_neighbors, sel_t.size)]
+            cur_t, cur_y = sel_t[order].copy(), sel_y[order].copy()
+        else:
+            cur_t, cur_y = sel_t[nbr].copy(), sel_y[nbr].copy()
+        slope_bound = self.max_drift_ppm * 1e-6
+        for _ in range(2):
+            if cur_t.size < 3:
+                break
+            ii, jj = np.triu_indices(cur_t.size, k=1)
+            dt = cur_t[jj] - cur_t[ii]
+            v = dt >= 45.0
+            sl = (
+                float(np.clip(np.median((cur_y[jj[v]] - cur_y[ii[v]]) / dt[v]), -slope_bound, slope_bound))
+                if np.any(v)
+                else 0.0
+            )
+            icp = float(np.median(cur_y - sl * (cur_t - tq)))
+            res = np.abs(cur_y - (icp + sl * (cur_t - tq)))
+            mad = float(np.median(res)) + 1e-3
+            inl = res <= 3.5 * mad
+            if int(np.sum(inl)) >= 4:
+                cur_t, cur_y = cur_t[inl], cur_y[inl]
+        ii, jj = np.triu_indices(cur_t.size, k=1)
+        dt = cur_t[jj] - cur_t[ii]
+        v = dt >= 45.0
+        sl = (
+            float(np.clip(np.median((cur_y[jj[v]] - cur_y[ii[v]]) / dt[v]), -slope_bound, slope_bound))
+            if np.any(v)
+            else 0.0
+        )
+        off = float(np.median(cur_y - sl * (cur_t - tq)))
+        return off, sl
+
+    def predict(self, t_s: np.ndarray | float) -> np.ndarray | float:
+        """Evaluate local robust offset ``t_ref - t_target`` at ``t_s``."""
+        if np.ndim(t_s) == 0:
+            return self._eval_one(float(t_s))[0]
+        t_arr = np.asarray(t_s, dtype=np.float64)
+        out = np.empty(t_arr.shape, dtype=np.float64)
+        for idx, val in np.ndenumerate(t_arr):
+            out[idx] = self._eval_one(float(val))[0]
+        return out
+
+    def local_drift_ppm(self, t_s: np.ndarray | float) -> np.ndarray | float:
+        """Evaluate local instantaneous clock drift (ppm) at ``t_s``."""
+        if np.ndim(t_s) == 0:
+            return self._eval_one(float(t_s))[1] * 1e6
+        t_arr = np.asarray(t_s, dtype=np.float64)
+        out = np.empty(t_arr.shape, dtype=np.float64)
+        for idx, val in np.ndenumerate(t_arr):
+            out[idx] = self._eval_one(float(val))[1] * 1e6
+        return out
+
+
+@dataclass(frozen=True)
 class SyncResult:
     """Complete synchronization result produced by ``synchronize_clocks``.
 
@@ -350,17 +435,23 @@ class SyncResult:
     top1_inlier_ratio_200ms: float
     ptt_prior_s: float
     config: SyncConfig
+    trajectory: TimeVaryingTrajectory | None = None
 
     def predict_offset(self, t_ref_s: np.ndarray | float) -> np.ndarray | float:
         """Predict clock offset ``delta(t_ref) = t_ref - t_target`` (seconds)."""
+        if self.trajectory is not None:
+            return self.trajectory.predict(t_ref_s)
         return self.drift_fit.predict(t_ref_s)
 
     def map_target_to_ref(self, t_target_s: np.ndarray | float) -> np.ndarray | float:
-        """Map target device timestamps onto the reference timeline.
-
-        Uses ``t_ref - t_target = a + b * t_ref``, yielding
-        ``t_ref = (t_target + a) / (1.0 - b)``.
-        """
+        """Map target device timestamps onto the reference timeline."""
+        if self.trajectory is not None:
+            scalar = np.ndim(t_target_s) == 0
+            t_tgt = np.atleast_1d(np.asarray(t_target_s, dtype=np.float64))
+            t_ref = t_tgt + np.asarray(self.drift_fit.predict(t_tgt), dtype=np.float64)
+            for _ in range(6):
+                t_ref = t_tgt + np.asarray(self.trajectory.predict(t_ref), dtype=np.float64)
+            return float(t_ref[0]) if scalar else t_ref
         denom = 1.0 - self.drift_fit.slope
         if abs(denom) < 1e-9:
             raise ZeroDivisionError("Degenerate drift slope equals 1.0")
@@ -371,6 +462,12 @@ class SyncResult:
 
     def map_ref_to_target(self, t_ref_s: np.ndarray | float) -> np.ndarray | float:
         """Map reference device timestamps onto the target timeline."""
+        if self.trajectory is not None:
+            if np.ndim(t_ref_s) == 0:
+                val = float(t_ref_s)
+                return float(val - float(self.trajectory.predict(val)))
+            t_arr = np.asarray(t_ref_s, dtype=np.float64)
+            return t_arr - np.asarray(self.trajectory.predict(t_arr), dtype=np.float64)
         if np.ndim(t_ref_s) == 0:
             val = float(t_ref_s)
             return float((1.0 - self.drift_fit.slope) * val - self.drift_fit.intercept_s)

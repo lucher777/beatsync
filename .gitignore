@@ -8,3 +8,6 @@ build/
 dist/
 .venv/
 venv/
+
+# Benchmark datasets (not redistributed)
+benchmarks/data/

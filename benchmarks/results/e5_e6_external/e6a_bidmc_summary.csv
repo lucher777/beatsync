@@ -1,0 +1,10 @@
+cohort,group,method,n_subj,uncal_med_ms,loso_med_ms,loso_ci_lo,loso_ci_hi,loso_p90_ms,rate_100ms_pct,rate_50ms_pct,med_drift_err_ppm
+BIDMC,BIDMC_15,Sedys et al. (2026),15,393.1,339.8,210.8,1112.3,1413.3,6.7,6.7,139.4
+BIDMC,BIDMC_15,IBI-XCorr + Theil-Sen,15,377.2,69.7,50.3,130.7,66900.4,60.0,26.7,395.0
+BIDMC,BIDMC_15,HR-DTW + Affine,15,451.1,313.1,150.6,503.3,65710.6,13.3,0.0,266.9
+BIDMC,BIDMC_15,Coarse + Nearest-Beat OLS,15,415.1,39.7,26.4,120.8,723.6,66.7,53.3,18.6
+BIDMC,BIDMC_15,Event-Set RANSAC,15,414.1,36.1,25.6,119.0,720.8,66.7,53.3,14.7
+BIDMC,BIDMC_15,Single-Scale Coarse (120 ms),15,398.6,36.9,25.8,91.8,127.3,80.0,66.7,14.2
+BIDMC,BIDMC_15,Single-Scale Fine (35 ms),15,398.5,34.9,24.9,58.7,109.2,86.7,66.7,10.2
+BIDMC,BIDMC_15,Ablation: No Slip Rescue,15,415.9,32.2,25.2,79.3,101.0,86.7,73.3,36.1
+BIDMC,BIDMC_15,beatsync (Full),15,398.5,35.4,25.4,59.2,109.6,86.7,66.7,14.4

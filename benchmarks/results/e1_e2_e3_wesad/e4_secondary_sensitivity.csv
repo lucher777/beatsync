@@ -1,0 +1,16 @@
+param,value,med_err_ms,rate_100ms_pct
+top_k_peaks,3.0,8.68,90.0
+top_k_peaks,5.0,8.68,90.0
+top_k_peaks,7.0,8.68,90.0
+mad_scale_k,3.0,7.15,90.0
+mad_scale_k,4.0,8.68,90.0
+mad_scale_k,5.0,8.68,100.0
+quality_quantile,0.15,6.64,90.0
+quality_quantile,0.25,8.68,90.0
+quality_quantile,0.35,11.83,90.0
+min_inlier_ratio_for_global,0.25,8.68,90.0
+min_inlier_ratio_for_global,0.35,8.68,90.0
+min_inlier_ratio_for_global,0.45,8.68,90.0
+secondary_height_ratio,0.5,8.68,90.0
+secondary_height_ratio,0.6,8.68,90.0
+secondary_height_ratio,0.7,8.68,90.0

@@ -1,0 +1,10 @@
+test_type,condition,med_win_err_ms,false_lock_pct,med_qh,retained_windows,retained_pct,acc_gated_false_lock_pct
+real_motion_wipeout,0s / 45s,0.0,0.0,0.12,,,
+real_motion_wipeout,10s / 45s,15.6,12.5,0.13,,,
+real_motion_wipeout,20s / 45s,39.1,42.5,0.08,,,
+real_motion_wipeout,30s / 45s,1054.7,70.0,0.13,,,
+gait_cadence_1.85_2.15Hz,SNR +10 dB,46.9,27.5,0.06,39.0,97.5,25.0
+gait_cadence_1.85_2.15Hz,SNR +5 dB,62.5,35.0,0.04,27.0,67.5,27.5
+gait_cadence_1.85_2.15Hz,SNR +0 dB,781.2,60.0,0.06,0.0,0.0,0.0
+gait_cadence_1.85_2.15Hz,SNR -5 dB,914.1,65.0,0.08,0.0,0.0,0.0
+gait_cadence_1.85_2.15Hz,SNR -10 dB,1093.8,72.5,0.06,0.0,0.0,0.0

@@ -127,8 +127,9 @@ def detect_ppg_peaks(
     ectopic_ratio: float = 0.50,
     filter_short_ibi: bool = True,
     refine_subsample: bool = False,
+    fiducial: str = "systolic",
 ) -> np.ndarray:
-    """Extract peripheral PPG systolic pulse timestamps (seconds) without interpolation.
+    """Extract peripheral PPG pulse fiducial timestamps (seconds) without interpolation.
 
     Parameters
     ----------
@@ -146,32 +147,75 @@ def detect_ppg_peaks(
         leaving genuine missed-beat dropouts unfilled.
     refine_subsample : bool, default=False
         Whether to apply parabolic sub-sample interpolation around peak maxima.
+    fiducial : {"systolic", "max_slope", "foot"}, default="systolic"
+        Pulse fiducial point: systolic peak, maximum systolic upslope, or
+        tangent-intersection pulse foot.
 
     Returns
     -------
     np.ndarray
-        Sorted systolic pulse peak timestamps in seconds.
+        Sorted pulse fiducial timestamps in seconds.
     """
+    if fiducial not in ("systolic", "max_slope", "foot"):
+        raise ValueError(f"Unsupported fiducial: {fiducial!r}")
     arr = _validate_1d_signal(ppg, fs_ppg_hz, "ppg")
     high_hz = min(3.5, 0.45 * fs_ppg_hz)
     low_hz = min(0.7, 0.25 * high_hz)
     filtered = bandpass_zero_phase(arr, fs_ppg_hz, low_hz, high_hz, order=2)
     min_dist = max(1, int(min_ibi_s * fs_ppg_hz))
-    sig_std = float(np.std(filtered))
-    peaks, _ = find_peaks(
-        filtered,
-        distance=min_dist,
-        height=0.05 * sig_std,
-        prominence=0.20 * sig_std,
-    )
-    if peaks.size == 0:
-        return np.empty(0, dtype=np.float64)
+    if fiducial == "systolic":
+        sig_std = float(np.std(filtered))
+        peaks, _ = find_peaks(
+            filtered,
+            distance=min_dist,
+            height=0.05 * sig_std,
+            prominence=0.20 * sig_std,
+        )
+        if peaks.size == 0:
+            return np.empty(0, dtype=np.float64)
+        times = (
+            _parabolic_refine(filtered, peaks) / float(fs_ppg_hz)
+            if refine_subsample
+            else peaks.astype(np.float64) / float(fs_ppg_hz)
+        )
+        peak_heights = filtered[peaks]
+    else:
+        d1 = np.gradient(filtered) * float(fs_ppg_hz)
+        d1_std = float(np.std(d1))
+        peaks, _ = find_peaks(
+            d1,
+            distance=min_dist,
+            height=0.10 * d1_std,
+            prominence=0.25 * d1_std,
+        )
+        if peaks.size == 0:
+            return np.empty(0, dtype=np.float64)
+        if fiducial == "max_slope":
+            times = (
+                _parabolic_refine(d1, peaks) / float(fs_ppg_hz)
+                if refine_subsample
+                else peaks.astype(np.float64) / float(fs_ppg_hz)
+            )
+            peak_heights = d1[peaks]
+        else:
+            # Tangent-intersection pulse foot
+            lookback = max(2, int(round(0.25 * fs_ppg_hz)))
+            feet: list[float] = []
+            heights: list[float] = []
+            for p in peaks:
+                lo = max(0, int(p) - lookback)
+                trough_i = lo + int(np.argmin(filtered[lo : int(p) + 1]))
+                slope = float(d1[p])
+                if slope > 1e-6:
+                    dt_foot = (float(filtered[p]) - float(filtered[trough_i])) / slope
+                    t_foot = float(p) / float(fs_ppg_hz) - min(max(dt_foot, 0.0), 0.25)
+                    feet.append(t_foot)
+                    heights.append(slope)
+            if not feet:
+                return np.empty(0, dtype=np.float64)
+            times = np.asarray(feet, dtype=np.float64)
+            peak_heights = np.asarray(heights, dtype=np.float64)
 
-    times = (
-        _parabolic_refine(filtered, peaks) / float(fs_ppg_hz)
-        if refine_subsample
-        else peaks.astype(np.float64) / float(fs_ppg_hz)
-    )
     if not filter_short_ibi or times.size < 4:
         return times
 
@@ -182,8 +226,7 @@ def detect_ppg_peaks(
         if times[idx] - times[kept_idx[-1]] >= min_valid_ibi:
             kept_idx.append(idx)
         else:
-            # Keep the taller filtered systolic peak within the collided double-peak pair
-            if filtered[peaks[idx]] > filtered[peaks[kept_idx[-1]]]:
+            if peak_heights[idx] > peak_heights[kept_idx[-1]]:
                 kept_idx[-1] = idx
     return times[np.asarray(kept_idx, dtype=int)]
 
@@ -196,31 +239,9 @@ def detect_cardiac_events(
     subject_id: str = "recording",
     filter_short_ibi: bool = True,
     refine_subsample: bool = False,
+    ppg_fiducial: str = "systolic",
 ) -> CardiacEvents:
-    """Detect asynchronous reference ECG and target PPG cardiac event trains.
-
-    Parameters
-    ----------
-    ecg : np.ndarray
-        Reference chest ECG signal.
-    ppg : np.ndarray
-        Target peripheral PPG/BVP signal.
-    fs_ecg_hz : float, default=700.0
-        ECG sampling rate in Hz.
-    fs_ppg_hz : float, default=64.0
-        PPG sampling rate in Hz.
-    subject_id : str, default="recording"
-        De-identified subject or session label.
-    filter_short_ibi : bool, default=True
-        Prune spurious short-IBI PPG detections without imputing missing beats.
-    refine_subsample : bool, default=False
-        Apply sub-sample quadratic peak timing refinement.
-
-    Returns
-    -------
-    CardiacEvents
-        Detected R-peak and pulse-peak event container with exact durations.
-    """
+    """Detect asynchronous reference ECG and target PPG cardiac event trains."""
     ecg_arr = _validate_1d_signal(ecg, fs_ecg_hz, "ecg")
     ppg_arr = _validate_1d_signal(ppg, fs_ppg_hz, "ppg")
     r_peaks = detect_ecg_rpeaks(
@@ -233,6 +254,7 @@ def detect_cardiac_events(
         fs_ppg_hz=fs_ppg_hz,
         filter_short_ibi=filter_short_ibi,
         refine_subsample=refine_subsample,
+        fiducial=ppg_fiducial,
     )
     return CardiacEvents(
         ecg_rpeaks_s=r_peaks,

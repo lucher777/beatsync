@@ -81,20 +81,29 @@ def test_verify_scipy_equivalence_report_passes_and_shows_speedup(wesad_cohort: 
 
 
 def test_packaged_75seg_summary_table_integrity() -> None:
-    """Bundled 75-segment WESAD comparison table contains all 8 methods and valid bounds."""
+    """Bundled v0.2 75-segment WESAD comparison table contains all 11 rows and valid bounds."""
     df_sum, _ = load_wesad_benchmark_tables()
-    assert len(df_sum) == 8
+    assert len(df_sum) == 11
     assert set(df_sum["n_segments"]) == {75}
-    row_full = df_sum.loc[df_sum["method_id"] == "beatsync_full"].iloc[0]
-    assert row_full["rate_lt_100ms"] == 1.0
-    assert row_full["rate_lt_50ms"] >= 0.90
-    assert row_full["median_error_s"] < 0.015
+    assert set(df_sum["n_heldout_segments"]) == {50}
+    row_full = df_sum.loc[df_sum["method_id"] == "beatsync_affine"].iloc[0]
+    assert row_full["heldout_rate_lt_100ms"] >= 0.95
+    assert row_full["rate_lt_50ms"] >= 0.80
+    assert row_full["heldout_median_error_s"] < 0.015
+    row_tv = df_sum.loc[df_sum["method_id"] == "beatsync_local_tv"].iloc[0]
+    assert row_tv["heldout_rate_lt_100ms"] >= 0.95
+    assert row_tv["heldout_median_error_s"] < 0.010
 
 
 def test_packaged_15subj_raw_hardware_table_integrity() -> None:
-    """Bundled 15-subject raw WESAD hardware table reports 15/15 physically plausible drifts."""
+    """Bundled v0.2 15-subject raw WESAD table uses unconfounded residual naming and Local-TV gains."""
     _, df_hw = load_wesad_benchmark_tables()
     assert len(df_hw) == 15
-    assert np.all(np.abs(df_hw["drift_ppm"]) <= 600.0)
-    assert np.all(df_hw["e4_channel_lag_s"] > 0.5)
-    assert np.isclose(df_hw["e4_channel_lag_s"].median(), 1.639, atol=0.01)
+    assert "residual_vs_doubletap_s" in df_hw.columns
+    assert "v02_vs_raw_cardiac_err_ms" in df_hw.columns
+    assert "e4_channel_lag_s" not in df_hw.columns
+    assert np.all(np.abs(df_hw["v02_net_drift_ppm"]) <= 600.0)
+    assert np.isclose(df_hw["residual_vs_doubletap_s"].median(), 1.382, atol=0.01)
+    assert float(df_hw["v02_loso_abs_err_ms"].median()) < 40.0
+    assert float(df_hw["v02_vs_raw_cardiac_err_ms"].median()) < 50.0
+    assert float(df_hw["v02_loso_abs_err_ms"].median()) < 0.2 * float(df_hw["v01_loso_abs_err_ms"].median())

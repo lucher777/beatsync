@@ -1,7 +1,7 @@
 """beatsync: Dual-scale cardiac event cross-correlation and clock drift synchronization."""
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"
 
 from .datasets import (
     load_wesad_benchmark_tables,
@@ -32,6 +32,7 @@ from .synthetic import (
     inject_waveform_distortion,
 )
 from .trajectory import (
+    fit_local_robust_trajectory,
     fit_theil_sen_drift,
     rescue_subperiod_peaks,
     score_subperiod_trajectory,
@@ -46,6 +47,7 @@ from .types import (
     SegmentSyncResult,
     SyncConfig,
     SyncResult,
+    TimeVaryingTrajectory,
     WindowEstimate,
 )
 from .xcorr import (
@@ -67,6 +69,7 @@ __all__ = [
     "SegmentSyncResult",
     "SyncConfig",
     "SyncResult",
+    "TimeVaryingTrajectory",
     "WindowEstimate",
     "bandpass_zero_phase",
     "compute_prominence_quality",
@@ -83,6 +86,7 @@ __all__ = [
     "fft_xcorr",
     "fit_coarse_ols_baseline",
     "fit_ibi_ols_baseline",
+    "fit_local_robust_trajectory",
     "fit_motion_xcorr_baseline",
     "fit_single_peak_baseline",
     "fit_theil_sen_drift",

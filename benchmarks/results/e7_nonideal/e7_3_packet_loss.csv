@@ -1,0 +1,10 @@
+loss_type,level,loso_med_ms,loso_p90_ms,rate_100ms_pct
+random_drop_pct,1,32.4,140.9,83.3
+random_drop_pct,5,33.3,89.6,91.7
+random_drop_pct,10,36.1,145.7,83.3
+random_drop_pct,20,46.8,930.3,66.7
+random_drop_pct,30,32.2,90.1,91.7
+burst_gap_s,1,36.5,356.3,75.0
+burst_gap_s,5,35.6,337.3,75.0
+burst_gap_s,15,37.7,340.8,75.0
+burst_gap_s,30,36.5,147.9,83.3

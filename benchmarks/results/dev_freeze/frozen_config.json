@@ -1,0 +1,40 @@
+{
+  "dev_subjects": [
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "test_subjects_wesad": [
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S11",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17"
+  ],
+  "coarse_sigma_s": 0.12,
+  "fine_sigma_s": 0.035,
+  "window_s": 45.0,
+  "step_s": 15.0,
+  "pat_prior_s": 0.25,
+  "top_k_peaks": 5,
+  "min_peak_sep_s": 0.32,
+  "quality_quantile": 0.25,
+  "slip_threshold_s": 0.22,
+  "subperiod_tol_s": 0.06,
+  "secondary_height_ratio": 0.6,
+  "min_inlier_ratio_for_global": 0.35,
+  "mad_scale_k": 4.0,
+  "max_drift_ppm": 1000.0,
+  "local_block_s": 900.0,
+  "local_block_step_s": 300.0,
+  "local_bandwidth_s": 480.0,
+  "local_min_neighbors": 8,
+  "fiducial_mode": "systolic"
+}

@@ -1,0 +1,5 @@
+drift_model,v01_affine_med_ms,v01_affine_p90_ms,v02_local_tv_med_ms,v02_local_tv_p90_ms
+piecewise_step,42.3,77.9,38.8,55.3
+sinusoidal_thermal,263.2,384.4,294.3,433.4
+freq_random_walk,32.4,60.5,31.9,42.3
+sinusoidal_bounded_708ppm,52.7,120.1,44.4,91.8

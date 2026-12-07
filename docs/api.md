@@ -2,10 +2,11 @@
 
 ## Configuration & Containers (`beatsync.types`)
 
-- `SyncConfig`: Frozen configuration dataclass (`grid_fs_hz`, `coarse_sigma_s`, `fine_sigma_s`, `ptt_prior_s`, `max_coarse_lag_s`, `window_s`, `step_s`, `top_k_peaks`, `slip_threshold_s`, `max_drift_ppm`, `mad_iterations`, `bootstrap_draws`).
-- `CardiacEvents`: Detected ECG R-peaks and PPG systolic peak container with `.mean_hr_bpm()` and `.summary()`.
+- `SyncConfig`: Frozen configuration dataclass (`grid_fs_hz`, `coarse_sigma_s`, `fine_sigma_s`, `ptt_prior_s`, `max_coarse_lag_s`, `window_s`, `step_s`, `top_k_peaks`, `slip_threshold_s`, `max_drift_ppm`, `mad_iterations`, `bootstrap_draws`, `ppg_fiducial`, `trajectory_mode`, `local_block_s`, `local_block_step_s`, `local_bandwidth_s`, `local_min_neighbors`).
+- `CardiacEvents`: Detected ECG R-peaks and PPG peak container (`systolic`, `max_slope`, or `foot`) with `.mean_hr_bpm()` and `.summary()`.
 - `CandidatePeak` & `WindowEstimate`: Per-window cross-correlation candidates and rescue status.
 - `DriftFitResult`: Affine model parameters (`intercept_s`, `slope`, `drift_ppm`, bootstrap bounds, `n_inliers`, `mad_residual_s`) with `.predict(t_s)`.
+- `TimeVaryingTrajectory`: Non-stationary local robust drift trajectory (`anchor_times_s`, `anchor_offsets_s`, `bandwidth_s`) with `.predict(t_s)` and `.net_drift_ppm()`.
 - `SyncResult`: Complete synchronization output with `.predict_offset(t_ref_s)`, `.map_target_to_ref(t_target_s)`, `.map_ref_to_target(t_ref_s)`, `.align_series(...)`, `.window_dataframe()`, and `.summary()`.
 - `SegmentBoundary` & `SegmentSyncResult`: Piecewise segmented synchronization output with `.map_piecewise(t_target_s)` and `.to_dataframe()`.
 - `EquivalenceReport`: Cross-package parity report relative to SciPy reference routines.
@@ -14,8 +15,8 @@
 
 - `bandpass_zero_phase(signal, fs_hz, low_hz, high_hz, order=2)`
 - `detect_ecg_rpeaks(ecg, fs_ecg_hz, min_rr_s=0.33, percentile_q=80.0, height_scale=0.35, refine_subsample=True)`
-- `detect_ppg_peaks(ppg, fs_ppg_hz, min_ibi_s=0.33, ectopic_ratio=0.50, filter_short_ibi=True, refine_subsample=True)`
-- `detect_cardiac_events(ecg, ppg, fs_ecg_hz, fs_ppg_hz, subject_id="recording", filter_short_ibi=True, refine_subsample=True)`
+- `detect_ppg_peaks(ppg, fs_ppg_hz, min_ibi_s=0.33, ectopic_ratio=0.50, filter_short_ibi=True, refine_subsample=True, fiducial="systolic")`
+- `detect_cardiac_events(ecg, ppg, fs_ecg_hz, fs_ppg_hz, subject_id="recording", filter_short_ibi=True, refine_subsample=True, ppg_fiducial="systolic")`
 - `encode_gaussian_impulses(event_times_s, duration_s, grid_fs_hz=64.0, sigma_s=0.035)`
 - `extract_motion_envelope(accel, fs_in_hz, grid_fs_hz=64.0)`
 
@@ -30,6 +31,7 @@
 ## Cycle-Slip Rescue & Trajectory Fitting (`beatsync.trajectory`)
 
 - `fit_theil_sen_drift(times_s, offsets_s, ...)`
+- `fit_local_robust_trajectory(times_s, offsets_s, ...)`
 - `score_subperiod_trajectory(intercept_s, slope, times_s, offset_matrix, weight_matrix, quality_weights, kernel_width_s=0.075)`
 - `rescue_subperiod_peaks(raw_windows, config)`
 - `synchronize_clocks(ecg=None, ppg=None, fs_ecg_hz=250.0, fs_ppg_hz=64.0, events=None, config=None, subject_id="recording")`

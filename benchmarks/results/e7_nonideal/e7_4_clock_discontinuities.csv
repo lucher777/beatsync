@@ -1,0 +1,3 @@
+discontinuity,jump_detection_rate_pct,seg1_loso_med_ms,seg2_loso_med_ms,combined_rate_100ms_pct
+forward_gap_+25s,100.0,30.4,40.6,83.3
+backward_reset_-30s,100.0,30.4,40.6,83.3

@@ -9,6 +9,7 @@ from .types import (
     DriftFitResult,
     SyncConfig,
     SyncResult,
+    TimeVaryingTrajectory,
     WindowEstimate,
 )
 from .xcorr import dual_scale_xcorr
@@ -446,6 +447,164 @@ def rescue_subperiod_peaks(
     return final_fit, tuple(updated_windows), rescued_cnt, used_global, inlier_020
 
 
+def fit_local_robust_trajectory(
+    raw_windows: list[WindowEstimate],
+    config: SyncConfig | None = None,
+) -> tuple[TimeVaryingTrajectory, tuple[WindowEstimate, ...], int]:
+    """Fit a non-stationary local robust trajectory via overlapping-block slip rescue.
+
+    Runs cross-half multi-peak cycle-slip rescue within overlapping local blocks
+    (``local_block_s`` wide, ``local_block_step_s`` stride) so non-stationary relative
+    drift over multi-hour sessions never biases global line selection, then snaps
+    candidate peaks to the continuous local curve.
+    """
+    cfg = config or SyncConfig()
+    if len(raw_windows) < 4:
+        t_all = np.array([w.center_time_s for w in raw_windows], dtype=np.float64)
+        y_all = np.array([w.top1_offset() for w in raw_windows], dtype=np.float64)
+        q_all = np.array([w.quality for w in raw_windows], dtype=np.float64)
+        traj = TimeVaryingTrajectory(
+            inlier_times_s=t_all,
+            inlier_offsets_s=y_all,
+            inlier_qualities=q_all,
+            bandwidth_s=cfg.local_bandwidth_s,
+            min_neighbors=cfg.local_min_neighbors,
+            max_drift_ppm=cfg.max_drift_ppm,
+        )
+        return traj, tuple(raw_windows), 0
+
+    times_all = np.array([w.center_time_s for w in raw_windows], dtype=np.float64)
+    t_min, t_max = float(times_all.min()), float(times_all.max())
+    duration = t_max - t_min
+    cfg_blk = SyncConfig(
+        ptt_prior_s=cfg.ptt_prior_s,
+        max_drift_ppm=cfg.max_drift_ppm,
+        quality_quantile=cfg.quality_quantile,
+        slip_threshold_s=cfg.slip_threshold_s,
+        subperiod_tol_s=cfg.subperiod_tol_s,
+        secondary_height_ratio=cfg.secondary_height_ratio,
+        min_inlier_ratio_for_global=cfg.min_inlier_ratio_for_global,
+        mad_iterations=cfg.mad_iterations,
+        mad_scale_k=cfg.mad_scale_k,
+        bootstrap_draws=0,
+    )
+
+    win_votes: dict[int, list[float]] = {i: [] for i in range(len(raw_windows))}
+    if duration <= cfg.local_block_s * 1.25:
+        _, upd, _, _, _ = rescue_subperiod_peaks(raw_windows, cfg_blk)
+        for i, w in enumerate(upd):
+            if w.retained:
+                win_votes[i].append(w.selected_offset_s)
+    else:
+        starts = list(
+            np.arange(t_min, max(t_min + 1.0, t_max - cfg.local_block_s + 1.0), cfg.local_block_step_s)
+        )
+        if not starts or starts[-1] + cfg.local_block_s < t_max:
+            starts.append(max(t_min, t_max - cfg.local_block_s))
+        for bs in starts:
+            be = bs + cfg.local_block_s
+            idxs = [i for i, w in enumerate(raw_windows) if bs <= w.center_time_s <= be]
+            if len(idxs) < 6:
+                continue
+            _, upd, _, _, _ = rescue_subperiod_peaks([raw_windows[i] for i in idxs], cfg_blk)
+            for li, w in enumerate(upd):
+                if w.retained:
+                    win_votes[idxs[li]].append(w.selected_offset_s)
+
+    sel_t, sel_y = [], []
+    for i, votes in win_votes.items():
+        if votes:
+            sel_t.append(raw_windows[i].center_time_s)
+            sel_y.append(float(np.median(votes)))
+    sel_t_arr = np.asarray(sel_t, dtype=np.float64)
+    sel_y_arr = np.asarray(sel_y, dtype=np.float64)
+
+    # Local continuity rejection of isolated jumps
+    keep_mask = np.ones(sel_t_arr.size, dtype=bool)
+    for i in range(sel_t_arr.size):
+        nbr = np.abs(sel_t_arr - sel_t_arr[i]) <= 300.0
+        if int(np.sum(nbr)) >= 4 and abs(sel_y_arr[i] - float(np.median(sel_y_arr[nbr]))) > 0.25:
+            keep_mask[i] = False
+    if int(np.sum(keep_mask)) >= 4:
+        sel_t_arr, sel_y_arr = sel_t_arr[keep_mask], sel_y_arr[keep_mask]
+
+    # Second pass: re-snap multi-peak candidates within 0.12 s of local curve
+    inl_t, inl_y, inl_q = [], [], []
+    updated: list[WindowEstimate] = []
+    rescued_cnt = 0
+    slope_bound = cfg.max_drift_ppm * 1e-6
+    for w in raw_windows:
+        nbr = np.abs(sel_t_arr - w.center_time_s) <= 360.0
+        if int(np.sum(nbr)) < 3:
+            order = np.argsort(np.abs(sel_t_arr - w.center_time_s))[: min(5, sel_t_arr.size)]
+            loc_pred = float(np.median(sel_y_arr[order]))
+        else:
+            tn, yn = sel_t_arr[nbr], sel_y_arr[nbr]
+            if tn.size >= 4 and (float(tn.max()) - float(tn.min())) >= 60.0:
+                ii, jj = np.triu_indices(tn.size, k=1)
+                dt = tn[jj] - tn[ii]
+                v = dt >= 45.0
+                sl = (
+                    float(np.clip(np.median((yn[jj[v]] - yn[ii[v]]) / dt[v]), -slope_bound, slope_bound))
+                    if np.any(v)
+                    else 0.0
+                )
+                loc_pred = float(np.median(yn - sl * (tn - w.center_time_s)))
+            else:
+                loc_pred = float(np.median(yn))
+        best_c = None
+        best_d = 0.12
+        for c in w.candidates:
+            d = abs(c.offset_s - loc_pred)
+            if d <= best_d:
+                best_d = d
+                best_c = c
+        if best_c is not None and w.quality > 0.15:
+            was_resc = best_c.rank > 1
+            if was_resc:
+                rescued_cnt += 1
+            inl_t.append(w.center_time_s)
+            inl_y.append(best_c.offset_s)
+            inl_q.append(w.quality)
+            updated.append(
+                WindowEstimate(
+                    center_time_s=w.center_time_s,
+                    quality=w.quality,
+                    candidates=w.candidates,
+                    selected_offset_s=best_c.offset_s,
+                    selected_rank=best_c.rank,
+                    was_rescued=was_resc,
+                    retained=True,
+                )
+            )
+        else:
+            updated.append(
+                WindowEstimate(
+                    center_time_s=w.center_time_s,
+                    quality=w.quality,
+                    candidates=w.candidates,
+                    selected_offset_s=w.top1_offset(),
+                    selected_rank=1,
+                    was_rescued=False,
+                    retained=False,
+                )
+            )
+
+    if len(inl_t) < 4:
+        inl_t = sel_t_arr.tolist()
+        inl_y = sel_y_arr.tolist()
+        inl_q = [1.0] * len(inl_t)
+    traj = TimeVaryingTrajectory(
+        inlier_times_s=np.asarray(inl_t, dtype=np.float64),
+        inlier_offsets_s=np.asarray(inl_y, dtype=np.float64),
+        inlier_qualities=np.asarray(inl_q, dtype=np.float64),
+        bandwidth_s=cfg.local_bandwidth_s,
+        min_neighbors=cfg.local_min_neighbors,
+        max_drift_ppm=cfg.max_drift_ppm,
+    )
+    return traj, tuple(updated), rescued_cnt
+
+
 def synchronize_clocks(
     ecg: np.ndarray | None = None,
     ppg: np.ndarray | None = None,
@@ -492,6 +651,7 @@ def synchronize_clocks(
             fs_ecg_hz=fs_ecg_hz,
             fs_ppg_hz=fs_ppg_hz,
             subject_id=subject_id,
+            ppg_fiducial=cfg.ppg_fiducial,
         )
     else:
         events_obj = events
@@ -529,6 +689,9 @@ def synchronize_clocks(
     drift_fit, updated_windows, n_rescued, used_global, inlier_020 = rescue_subperiod_peaks(
         raw_windows, cfg
     )
+    traj: TimeVaryingTrajectory | None = None
+    if cfg.trajectory_mode == "local_robust":
+        traj, updated_windows, n_rescued = fit_local_robust_trajectory(raw_windows, cfg)
     retained_count = sum(1 for w in updated_windows if w.retained)
     return SyncResult(
         coarse_offset_s=coarse_offset_s,
@@ -543,4 +706,5 @@ def synchronize_clocks(
         top1_inlier_ratio_200ms=inlier_020,
         ptt_prior_s=cfg.ptt_prior_s,
         config=cfg,
+        trajectory=traj,
     )

@@ -125,7 +125,8 @@ def test_cli_benchmark_and_sync_csv_roundtrip(
     assert cli_main(["benchmark", "--json"]) == 0
     bench_payload = json.loads(capsys.readouterr().out)
     assert len(bench_payload["live_5subj_cohort"]) == 5
-    assert len(bench_payload["wesad_75seg_summary"]) == 8
+    assert len(bench_payload["wesad_75seg_summary"]) == 11
+    assert len(bench_payload["wesad_15subj_raw_hardware"]) == 15
 
     sim = simulator.simulate(duration_s=150.0, offset_s=14.0, drift_ppm=-120.0)
     ecg_csv = tmp_path / "ecg.csv"
