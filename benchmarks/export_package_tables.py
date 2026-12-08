@@ -1,4 +1,4 @@
-"""Export the bundled benchmark tables of the beatsync package (v0.2.1) from the
+"""Export the bundled benchmark tables of the beatsync package (v0.2.2) from the
 revision experiment outputs in results/e1_e2_e3_wesad/.
 
 - wesad_75seg_summary.csv: injection-recovery CONSISTENCY on 75 WESAD segments

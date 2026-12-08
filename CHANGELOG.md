@@ -2,6 +2,19 @@
 
 All notable changes to `beatsync` are documented in this file.
 
+## [0.2.2] - 2026-12-08
+
+Second raw asynchronous wearable hardware cohort validation (GalaxyPPG) and manuscript figure updates. The core `beatsync` synchronization algorithm and its frozen default parameters are unchanged from `0.2.0`.
+
+### Added
+- **GalaxyPPG raw asynchronous hardware benchmark (`benchmarks/run_e9_galaxyppg.py`, `benchmarks/results/e9_galaxyppg/`)**: evaluates frozen WESAD development-split parameters without re-tuning across `n = 23` paired 62-72 min multi-device sessions (`P02-P24`, Park et al., *Sci. Data* 2025) against independent non-cardiac chest-wrist ACC cross-correlation:
+  - *Polar H10 (130 Hz) + Samsung Galaxy Watch 5 (25 Hz)*: `beatsync (Local-TV)` achieves `26.4 ms` [7.5, 47.3] LOSO error (`P90 = 57.3 ms`, `max = 96.7 ms`, `100.0% < 100 ms`, `0/23 > 300 ms`), tracking a silent `-3.0 s` mid-session watch clock step in `P15` (`47.3 ms` vs. `2.68-3.08 s` for affine methods) and outperforming Šedys et al. (`3160.8 ms`, `p_Holm = 1.1e-6`), IBI-XCorr (`329.8 ms`, `p_Holm = 2.8e-5`), and HR-DTW (`19.4 s`, `p_Holm = 1.1e-6`).
+  - *Polar H10 (130 Hz) + Empatica E4 (64 Hz)*: `beatsync (Local-TV)` achieves `25.7 ms` [15.5, 32.5] (`91.3% < 100 ms`, `0/23 > 300 ms` vs. `4/23` beat-scale errors `457-727 ms` for Event RANSAC and NB-OLS; `p_Holm = 0.016` vs. NB-OLS).
+  - *Cross-lab zero-shot E4 calibration transfer*: applying the WESAD `S2-S6` E4 delay constant (`1.377 s`) directly to all 23 GalaxyPPG Polar-E4 sessions yields `24.6 ms` [13.5, 47.0] (`91.3% < 100 ms`, `P90 = 81.8 ms`).
+
+### Changed
+- **Manuscript figures (`benchmarks/figures/`, `benchmarks/make_revision_figures.py`)**: expanded Fig. 1a to 6 cohorts / 89 subjects / 112 sensor-pair sessions (adding GalaxyPPG E4 and Galaxy Watch 5 groups), updated Fig. 1b/2/GA typography, and added GalaxyPPG documentation to `README.md` and `benchmarks/README.md`.
+
 ## [0.2.1] - 2026-12-07
 
 Evaluation, baseline bug-fix, and documentation updates accompanying the revised IEEE Sensors Letters manuscript. The core `beatsync` synchronization algorithm and its defaults are unchanged from 0.2.0.

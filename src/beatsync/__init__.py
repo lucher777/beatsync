@@ -1,7 +1,7 @@
 """beatsync: Dual-scale cardiac event cross-correlation and clock drift synchronization."""
 from __future__ import annotations
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 from .datasets import (
     load_wesad_benchmark_tables,

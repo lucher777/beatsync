@@ -1,0 +1,10 @@
+{
+  "wesad_dev_cal_s": 1.377,
+  "n_subj": 23,
+  "median_ms": 24.6,
+  "ci_lo_ms": 13.5,
+  "ci_hi_ms": 47.0,
+  "p90_ms": 81.8,
+  "max_ms": 159.6,
+  "rate_100ms_pct": 91.3
+}

@@ -1,0 +1,56 @@
+{
+  "Sedys et al. (2026)": {
+    "statistic": 269.0,
+    "p_raw": 2.2649765014648438e-06,
+    "median_diff_ms": 482.29999999999995,
+    "p_holm": 1.811981201171875e-05
+  },
+  "IBI-XCorr + Theil-Sen": {
+    "statistic": 269.0,
+    "p_raw": 2.2649765014648438e-06,
+    "median_diff_ms": 97.3,
+    "p_holm": 1.811981201171875e-05
+  },
+  "HR-DTW + Affine": {
+    "statistic": 276.0,
+    "p_raw": 1.1920928955078125e-07,
+    "median_diff_ms": 689.1,
+    "p_holm": 1.0728836059570312e-06
+  },
+  "Coarse + Nearest-Beat OLS": {
+    "statistic": 227.0,
+    "p_raw": 0.002707242965698242,
+    "median_diff_ms": 19.099999999999998,
+    "p_holm": 0.016243457794189453
+  },
+  "Event-Set RANSAC": {
+    "statistic": 186.0,
+    "p_raw": 0.07553613185882568,
+    "median_diff_ms": 5.699999999999999,
+    "p_holm": 0.30214452743530273
+  },
+  "Single-Scale Coarse (120 ms)": {
+    "statistic": 221.0,
+    "p_raw": 0.005054593086242676,
+    "median_diff_ms": 7.6,
+    "p_holm": 0.02527296543121338
+  },
+  "Single-Scale Fine (35 ms)": {
+    "statistic": 137.0,
+    "p_raw": 0.5178437232971191,
+    "median_diff_ms": 0.5999999999999999,
+    "p_holm": 1.0
+  },
+  "Ablation: No Slip Rescue": {
+    "statistic": 136.0,
+    "p_raw": 0.5297225713729858,
+    "median_diff_ms": 0.5999999999999999,
+    "p_holm": 1.0
+  },
+  "beatsync (Affine)": {
+    "statistic": 137.0,
+    "p_raw": 0.5178437232971191,
+    "median_diff_ms": 0.5999999999999999,
+    "p_holm": 1.0
+  }
+}

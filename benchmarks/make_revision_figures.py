@@ -1,5 +1,5 @@
 """Generate publication-grade vector PDF + 600 DPI PNG figures for the revised
-IEEE Sensors Letters manuscript (beatsync v0.2.1).
+IEEE Sensors Letters manuscript (beatsync v0.2.2).
 """
 from __future__ import annotations
 
@@ -83,8 +83,8 @@ def build_graphical_abstract() -> None:
         )
 
     # Four cleanly spaced rows (h=0.175, clear 0.085 vertical gaps for shafted arrows)
-    box(0.02, 0.81, 0.45, 0.175, "Chest ECG (Ref)", "5-25 Hz, R-peaks", "#FFFFFF", SLATE, fs_t=6.9, fs_s=5.9)
-    box(0.53, 0.81, 0.45, 0.175, "Wrist/Finger PPG", "0.7-3.5 Hz, IBI prune", "#FFFFFF", SLATE, fs_t=6.9, fs_s=5.9)
+    box(0.02, 0.81, 0.45, 0.175, "Chest ECG (Ref)", "5\u201325 Hz, R-peaks", "#FFFFFF", SLATE, fs_t=6.9, fs_s=5.9)
+    box(0.53, 0.81, 0.45, 0.175, "Wrist/Finger PPG", "0.7\u20133.5 Hz, IBI prune", "#FFFFFF", SLATE, fs_t=6.9, fs_s=5.9)
     arr(0.245, 0.795, 0.36, 0.735)
     arr(0.755, 0.795, 0.64, 0.735)
 
@@ -107,7 +107,7 @@ def build_graphical_abstract() -> None:
     box(
         0.02, 0.015, 0.96, 0.175,
         "Stage 3: Slip Rescue & Time-Varying Drift",
-        r"Sub-period consensus + local MAD Theil-Sen $\hat{\delta}(t)$",
+        r"Sub-period consensus + local MAD Theil" + "\u2013" + r"Sen $\hat{\delta}(t)$",
         "#EBF7F2", TEAL, fs_t=6.9, fs_s=6.0,
     )
 
@@ -118,25 +118,30 @@ def build_graphical_abstract() -> None:
 def build_fig1_identifiability_sensitivity() -> None:
     """Single-column 2-panel Figure 1: (a) Cross-cohort uncalibrated device lag vs LOSO calibration, (b) sigma_w x sigma_n heatmap."""
     df_hw = pd.read_csv(RES_DIR / "e1_e2_e3_wesad" / "e2_wesad_15raw_hardware.csv")
+    df_g = pd.read_csv(RES_DIR / "e9_galaxyppg" / "e9_galaxyppg_23subj_detail.csv")
     df_b = pd.read_csv(RES_DIR / "e5_e6_external" / "e6a_bidmc_detail.csv")
     df_m = pd.read_csv(RES_DIR / "e5_e6_external" / "e6b_mimic_af_detail.csv")
     df_k = pd.read_csv(RES_DIR / "dev_freeze" / "dev_kernel_grid.csv")
 
-    fig = plt.figure(figsize=(3.60, 2.15), dpi=600)
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.14, 1.10], wspace=0.44)
+    fig = plt.figure(figsize=(3.68, 2.18), dpi=600)
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.25, 1.12], wspace=0.40)
 
     ax1 = fig.add_subplot(gs[0, 0])
-    ax1.text(-0.24, 1.05, "a", transform=ax1.transAxes, fontsize=9.5, fontweight="bold", va="bottom")
+    ax1.text(-0.23, 1.05, "a", transform=ax1.transAxes, fontsize=9.5, fontweight="bold", va="bottom")
 
+    ge_bs = df_g[(df_g["pair"] == "Polar_E4") & (df_g["method"] == "beatsync (Local-TV)")]
+    gw_bs = df_g[(df_g["pair"] == "Polar_GW5") & (df_g["method"] == "beatsync (Local-TV)")]
     b_bs = df_b[df_b["method"] == "beatsync (Full)"]
     ma_bs = df_m[(df_m["group"] == "MIMIC_AF") & (df_m["method"] == "beatsync (Full)")]
     mn_bs = df_m[(df_m["group"] == "MIMIC_NonAF") & (df_m["method"] == "beatsync (Full)")]
 
     cohorts = [
-        ("WESAD\n(n=15)", np.abs(df_hw["v02_residual_vs_tap_s"].to_numpy()) * 1000.0, df_hw["v02_loso_abs_err_ms"].to_numpy()),
-        ("BIDMC\n(n=15)", b_bs["uncal_abs_err_ms"].to_numpy(), b_bs["loso_abs_err_ms"].to_numpy()),
-        ("M-AF\n(n=19)", ma_bs["uncal_abs_err_ms"].to_numpy(), ma_bs["loso_abs_err_ms"].to_numpy()),
-        ("NonAF\n(n=17)", mn_bs["uncal_abs_err_ms"].to_numpy(), mn_bs["loso_abs_err_ms"].to_numpy()),
+        ("W-E4\n(15)", np.abs(df_hw["v02_residual_vs_tap_s"].to_numpy()) * 1000.0, df_hw["v02_loso_abs_err_ms"].to_numpy()),
+        ("G-E4\n(23)", ge_bs["uncal_abs_err_ms"].to_numpy(), ge_bs["loso_err_ms"].to_numpy()),
+        ("GW5\n(23)", gw_bs["uncal_abs_err_ms"].to_numpy(), gw_bs["loso_err_ms"].to_numpy()),
+        ("BIDMC\n(15)", b_bs["uncal_abs_err_ms"].to_numpy(), b_bs["loso_abs_err_ms"].to_numpy()),
+        ("M-AF\n(19)", ma_bs["uncal_abs_err_ms"].to_numpy(), ma_bs["loso_abs_err_ms"].to_numpy()),
+        ("NonAF\n(17)", mn_bs["uncal_abs_err_ms"].to_numpy(), mn_bs["loso_abs_err_ms"].to_numpy()),
     ]
     rng_jit = np.random.default_rng(42)
     for idx, (lbl, u_vals, c_vals) in enumerate(cohorts):
@@ -144,25 +149,25 @@ def build_fig1_identifiability_sensitivity() -> None:
         c_clip = np.maximum(c_vals, 2.5)
         ju = rng_jit.uniform(-0.05, 0.05, size=u_clip.size)
         jc = rng_jit.uniform(-0.05, 0.05, size=c_clip.size)
-        ax1.scatter(idx - 0.16 + ju, u_clip, s=10, color=VERMILION, alpha=0.65, edgecolor="none", zorder=3,
+        ax1.scatter(idx - 0.16 + ju, u_clip, s=8, color=VERMILION, alpha=0.62, edgecolor="none", zorder=3,
                     label="Uncal." if idx == 0 else None)
-        ax1.scatter(idx + 0.16 + jc, c_clip, s=10, color=BLUE, alpha=0.70, edgecolor="none", zorder=4,
+        ax1.scatter(idx + 0.16 + jc, c_clip, s=8, color=BLUE, alpha=0.68, edgecolor="none", zorder=4,
                     label="LOSO cal." if idx == 0 else None)
         mu, mc = float(np.median(u_vals)), float(np.median(c_vals))
-        ax1.plot([idx - 0.28, idx - 0.04], [mu, mu], color="#111111", lw=1.6, zorder=5)
-        ax1.plot([idx + 0.04, idx + 0.28], [mc, mc], color="#111111", lw=1.6, zorder=5)
+        ax1.plot([idx - 0.30, idx - 0.03], [mu, mu], color="#111111", lw=1.5, zorder=5)
+        ax1.plot([idx + 0.03, idx + 0.30], [mc, mc], color="#111111", lw=1.5, zorder=5)
     ax1.axhline(100.0, color="#666666", ls=":", lw=0.85)
     ax1.set_yscale("log")
-    ax1.set_ylim(2.0, 9000.0)
-    ax1.set_xlim(-0.48, 3.48)
+    ax1.set_ylim(1.5, 11000.0)
+    ax1.set_xlim(-0.52, len(cohorts) - 0.48)
     ax1.set_xticks(range(len(cohorts)))
-    ax1.set_xticklabels([c[0] for c in cohorts], fontsize=5.8)
+    ax1.set_xticklabels([c[0] for c in cohorts], fontsize=4.7)
     ax1.set_yticks([10, 100, 1000])
     ax1.set_yticklabels([r"$10^1$", r"$10^2$", r"$10^3$"])
     ax1.set_ylabel("Abs. Error vs. Truth (ms, log)")
     ax1.grid(True, axis="y", which="major", color="#EAEAEA", lw=0.6)
     ax1.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.03, 1.03), ncol=2,
-               fontsize=5.4, handletextpad=0.12, columnspacing=0.45, borderaxespad=0.1)
+               fontsize=5.2, handletextpad=0.12, columnspacing=0.45, borderaxespad=0.1)
 
     ax2 = fig.add_subplot(gs[0, 1])
     ax2.text(-0.22, 1.05, "b", transform=ax2.transAxes, fontsize=9.5, fontweight="bold", va="bottom")
@@ -176,10 +181,10 @@ def build_fig1_identifiability_sensitivity() -> None:
         for j in range(len(sn_vals)):
             if np.isfinite(mat[i, j]):
                 txt_col = "white" if mat[i, j] > 17.5 else "#111111"
-                ax2.text(j, i, f"{mat[i, j]:.1f}", ha="center", va="center", fontsize=5.8, color=txt_col,
+                ax2.text(j, i, f"{mat[i, j]:.1f}", ha="center", va="center", fontsize=5.0, color=txt_col,
                          fontweight="bold" if (sw_vals[i] == 120 and sn_vals[j] == 35) else "normal")
             else:
-                ax2.text(j, i, "\u2014", ha="center", va="center", fontsize=6.2, color="#999999")
+                ax2.text(j, i, "\u2014", ha="center", va="center", fontsize=6.4, color="#555555")
     rect = patches.Rectangle((sn_vals.index(35) - 0.48, sw_vals.index(120) - 0.48), 0.96, 0.96, fill=False, edgecolor=VERMILION, lw=1.6)
     ax2.add_patch(rect)
     ax2.set_xticks(range(len(sn_vals)))
@@ -220,7 +225,7 @@ def build_fig2_multicohort_hardware() -> None:
         ("Event-Set RANSAC", "RANSAC", GRAY, "--", 1.2),
         ("Coarse + Nearest-Beat OLS", "NB-OLS", "#000000", "-.", 1.0),
         ("IBI-XCorr + Theil-Sen", "IBI-XCorr", ORANGE, "-", 1.15),
-        ("Sedys et al. (2026)", "Sedys [9]", VERMILION, "-", 1.2),
+        ("Sedys et al. (2026)", "\u0160edys [9]", VERMILION, "-", 1.2),
         ("HR-DTW + Affine", "HR-DTW", PURPLE, ":", 1.2),
     ]
     for m_key, label, col, ls, lw in curves:
@@ -303,7 +308,7 @@ def build_fig2_multicohort_hardware() -> None:
     ax_c.invert_xaxis()
     ax_c.set_xlim(11.5, -11.5)
     ax_c.set_xticks(snrs)
-    ax_c.set_xticklabels([f"{s:+d}" for s in snrs])
+    ax_c.set_xticklabels(["0" if s == 0 else f"{s:+d}" for s in snrs])
     ax_c.set_ylim(-6.0, 112.0)
     ax_c.set_yticks([0, 25, 50, 75, 100])
     ax_c.set_xlabel("Injected Cadence SNR (dB)")
