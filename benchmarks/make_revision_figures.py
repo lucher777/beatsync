@@ -220,7 +220,7 @@ def build_fig2_multicohort_hardware() -> None:
         ("Event-Set RANSAC", "RANSAC", GRAY, "--", 1.2),
         ("Coarse + Nearest-Beat OLS", "NB-OLS", "#000000", "-.", 1.0),
         ("IBI-XCorr + Theil-Sen", "IBI-XCorr", ORANGE, "-", 1.15),
-        ("Sedys et al. (2026)", "Sedys [11]", VERMILION, "-", 1.2),
+        ("Sedys et al. (2026)", "Sedys [9]", VERMILION, "-", 1.2),
         ("HR-DTW + Affine", "HR-DTW", PURPLE, ":", 1.2),
     ]
     for m_key, label, col, ls, lw in curves:
