@@ -14,9 +14,10 @@
 ## Event Extraction & Impulse Encoding (`beatsync.events`)
 
 - `bandpass_zero_phase(signal, fs_hz, low_hz, high_hz, order=2)`
-- `detect_ecg_rpeaks(ecg, fs_ecg_hz, min_rr_s=0.33, percentile_q=80.0, height_scale=0.35, refine_subsample=True)`
-- `detect_ppg_peaks(ppg, fs_ppg_hz, min_ibi_s=0.33, ectopic_ratio=0.50, filter_short_ibi=True, refine_subsample=True, fiducial="systolic")`
-- `detect_cardiac_events(ecg, ppg, fs_ecg_hz, fs_ppg_hz, subject_id="recording", filter_short_ibi=True, refine_subsample=True, ppg_fiducial="systolic")`
+- `detect_ecg_rpeaks(ecg, fs_ecg_hz, min_rr_s=0.33, percentile_q=97.0, height_scale=0.40, refine_subsample=False)`
+- `detect_ppg_peaks(ppg, fs_ppg_hz, min_ibi_s=0.33, ectopic_ratio=0.50, filter_short_ibi=True, refine_subsample=False, fiducial="systolic")`
+- `detect_cardiac_events(ecg, ppg, fs_ecg_hz, fs_ppg_hz, subject_id="recording", filter_short_ibi=True, refine_subsample=False, ppg_fiducial="systolic")`
+  - Pass `refine_subsample=True` (parabolic sub-sample peak refinement) to reproduce the paper's Stage 1; all benchmark scripts do so.
 - `encode_gaussian_impulses(event_times_s, duration_s, grid_fs_hz=64.0, sigma_s=0.035)`
 - `extract_motion_envelope(accel, fs_in_hz, grid_fs_hz=64.0)`
 

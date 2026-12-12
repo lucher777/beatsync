@@ -7,7 +7,7 @@ Strictly loads frozen parameters from `results/dev_freeze/frozen_config.json`
              8 methods (Motion+TS, Sedys2026, IBI-XCorr+TS, HR-DTW, IBI-OLS, Event-RANSAC,
              Single-Scale Coarse-Only, Single-Scale Fine-Only, No-Rescue, beatsync v0.2).
              Includes subject-clustered bootstrap 95% CIs, P90/P95, and Holm-corrected Wilcoxon tests.
-  - E2:      15 raw unclipped WESAD hardware sessions (90-118 min, 180 s tap margins held out)
+  - E2:      15 raw unclipped WESAD hardware sessions (89-120 min, 180 s tap margins held out)
              comparing beatsync v0.1 (Global Affine) vs beatsync v0.2 (Local Robust TV) against
              independent ACC double-tap start/end ground truth + Leave-One-Subject-Out (LOSO)
              device-latency calibration (reported both on all 15 subjects and on held-out 10 test subjects).
@@ -355,7 +355,7 @@ def run_e1_e8_e3(frozen: dict, cfg: SyncConfig) -> None:
 
 
 def run_e2_raw_hardware(frozen: dict, cfg: SyncConfig) -> None:
-    """E2: Re-evaluate all 15 raw unclipped WESAD hardware sessions (90-118 min)
+    """E2: Re-evaluate all 15 raw unclipped WESAD hardware sessions (89-120 min)
     comparing beatsync v0.1 (Global Affine) vs beatsync v0.2 (Local Robust TV, frozen bw=480s),
     strictly holding out 180 s around both start and end double-tap markers, with LOSO calibration.
     """

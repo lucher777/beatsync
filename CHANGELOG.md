@@ -2,6 +2,18 @@
 
 All notable changes to `beatsync` are documented in this file.
 
+## [0.2.3] - 2026-12-12
+
+Reproducibility and reporting corrections. The core `beatsync` algorithm, its frozen parameters (`frozen_config.json`) and all previously released result tables are unchanged.
+
+### Added
+- `benchmarks/e9b_p15_clock_step_segments.py` and `results/e9_galaxyppg/e9b_p15_clock_step_segments.csv`: scores the silent `-3.0 s` Galaxy Watch 5 clock step in GalaxyPPG `P15` separately before (0-2000 s) and after (2500 s-end) the step against segment-wise chest-wrist ACC references. Local-TV: `130.0 ms` before / `19.9 ms` after; event-based affine fits: `84-137 ms` before / `2.65-3.08 s` after; Šedys et al., IBI-XCorr and HR-DTW: `> 330 s` on both segments. This replaces the earlier single-point summary (`47.3 ms` vs. `2.68-3.08 s` for "every affine method").
+- `results/dev_freeze/dev_fiducial_raw_hw.csv`: PPG fiducial comparison on S2-S6 raw hardware (`B = 480 s`): systolic `34.2 ms`, maximum upslope `71.3 ms`, tangent foot `70.0 ms` LOSO median.
+
+### Changed
+- `dev_freeze_and_ablate.py`: the Local-TV bandwidth is now chosen by an explicit dev-only rule (`select_bandwidth`: smallest cross-subject span among bandwidths within 2 ms of the best dev LOSO median), which reproduces the frozen `480 s`; the previous median-first sort would have written `600 s`. Raw-hardware scans are factored into `scan_dev_raw_hardware()` (bandwidth table unchanged byte for byte) and can be rerun with `--raw-hw-only`.
+- Documentation: raw WESAD session length corrected to 89-120 min; clinical beat-scale comparison described as BIDMC + MIMIC Non-AF (BIDMC carries no rhythm labels); `docs/api.md` now states the actual `refine_subsample=False` defaults, and `README.md` notes that paper benchmarks pass `refine_subsample=True`.
+
 ## [0.2.2] - 2026-12-08
 
 Second raw asynchronous wearable hardware cohort validation (GalaxyPPG) and manuscript figure updates. The core `beatsync` synchronization algorithm and its frozen default parameters are unchanged from `0.2.0`.

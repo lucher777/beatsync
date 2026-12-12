@@ -120,6 +120,101 @@ def load_dev_segments() -> list[dict]:
     return segs
 
 
+BW_GRID_S = (360.0, 480.0, 600.0, 750.0, 900.0)
+BW_MEDIAN_TOL_MS = 2.0
+
+
+def select_bandwidth(df_bw: pd.DataFrame) -> float:
+    """Dev-only bandwidth rule: among bandwidths whose dev raw-hardware LOSO median lies within
+    BW_MEDIAN_TOL_MS of the best one, take the one with the smallest cross-subject residual span
+    (median error vs. span trade-off; avoids the wide-bandwidth degradation seen at >= 750 s)."""
+    best = float(df_bw["dev_loso_med_ms"].min())
+    near = df_bw[df_bw["dev_loso_med_ms"] <= best + BW_MEDIAN_TOL_MS]
+    return float(near.sort_values(["span_ms", "dev_loso_med_ms"]).iloc[0]["bandwidth_s"])
+
+
+def _dev_hw_windows(fiducial: str = "systolic") -> list[tuple]:
+    """Global-lock window estimates on raw unclipped S2-S6 sessions (180 s trimmed at both ECG ends)."""
+    from d3_verify_nonstationary_drift import find_exact_slice
+    z = zipfile.ZipFile(WESAD_ZIP)
+    cache = []
+    for sid in DEV_SIDS:
+        with open(WESAD_DIR / sid / f"{sid}.pkl", "rb") as fp:
+            d_pkl = pickle.load(fp, encoding="latin1")
+        ce_pkl = d_pkl["signal"]["chest"]["ECG"].ravel()
+        wb_pkl = d_pkl["signal"]["wrist"]["BVP"].ravel()
+        e4z = zipfile.ZipFile(io.BytesIO(z.read(f"WESAD/{sid}/{sid}_E4_Data.zip")))
+        bvp_raw = pd.read_csv(io.BytesIO(b"\n".join(e4z.read("BVP.csv").splitlines()[2:])), header=None).values.ravel().astype(np.float64)
+        with z.open(f"WESAD/{sid}/{sid}_respiban.txt") as f:
+            rb = pd.read_csv(f, sep="\t", skiprows=3, header=None, usecols=[2], dtype=np.int32, engine="c").values.ravel()
+        ecg_raw = (rb.astype(np.float64) / 65536.0 - 0.5) * 3.0
+        Tc = len(ecg_raw) / 700.0
+        ic_pkl = find_exact_slice(ecg_raw, ce_pkl)
+        iw_pkl = find_exact_slice(bvp_raw, wb_pkl)
+        t_c_start = ic_pkl / 700.0
+        pkl_offset = t_c_start - iw_pkl / 64.0
+        margin = 180.0
+        ecg_mid = ecg_raw[int(margin * 700) : int((Tc - margin) * 700)]
+        r_pk = detect_ecg_rpeaks(ecg_mid, 700.0, refine_subsample=True)
+        p_pk = detect_ppg_peaks(bvp_raw, 64.0, refine_subsample=True, fiducial=fiducial)
+        ev = CardiacEvents(r_pk, p_pk, len(ecg_mid) / 700.0, len(bvp_raw) / 64.0, sid)
+        cfg_bs = SyncConfig(ptt_prior_s=0.250, window_s=45.0, step_s=20.0, fine_search_lag_s=5.0, max_coarse_lag_s=2000.0, bootstrap_draws=0)
+        _, _, _, raw_w = dual_scale_xcorr(ev, cfg_bs)
+        glob_wins = [
+            WindowEstimate(
+                center_time_s=w.center_time_s + margin,
+                quality=w.quality,
+                candidates=tuple(CandidatePeak(c.offset_s + margin, c.correlation, c.rank) for c in w.candidates),
+                selected_offset_s=w.candidates[0].offset_s + margin,
+                selected_rank=1,
+                was_rescued=False,
+                retained=True,
+            )
+            for w in raw_w
+        ]
+        cache.append((sid, t_c_start, pkl_offset, glob_wins))
+        del d_pkl
+    return cache
+
+
+def _dev_hw_loso(cache: list[tuple], bw: float) -> dict[str, float]:
+    from d3_verify_nonstationary_drift import fit_local_robust_trajectory
+    res_list = []
+    for _sid, t_s, pkl_off, gw in cache:
+        pred, _, _, _ = fit_local_robust_trajectory(gw, np.array([t_s]), bandwidth_s=bw, min_neighbors=8)
+        res_list.append(pkl_off - float(pred[0]))
+    vals = np.array(res_list)
+    loso = [abs(vals[i] - float(np.median(np.delete(vals, i)))) * 1000.0 for i in range(len(vals))]
+    return {
+        "med_res_s": round(float(np.median(vals)), 4),
+        "span_ms": round(float((vals.max() - vals.min()) * 1000.0), 1),
+        "dev_loso_med_ms": round(float(np.median(loso)), 1),
+        "dev_loso_max_ms": round(float(np.max(loso)), 1),
+    }
+
+
+def scan_dev_raw_hardware() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Step 4: local-TV bandwidth scan (systolic) and step 4b: PPG fiducial comparison at the
+    selected bandwidth, both on S2-S6 raw hardware against the official start marker (LOSO)."""
+    print("\n--- 4. Time-Varying Local Bandwidth Scan on Dev Raw Hardware (S2-S6) ---", flush=True)
+    caches = {"systolic": _dev_hw_windows("systolic")}
+    df_bw = pd.DataFrame([{"bandwidth_s": bw, **_dev_hw_loso(caches["systolic"], bw)} for bw in BW_GRID_S])
+    df_bw.to_csv(OUT_DIR / "dev_tv_bandwidth_scan.csv", index=False)
+    print(df_bw.to_string(index=False))
+    bw = select_bandwidth(df_bw)
+    print(f"\n--- 4b. PPG Fiducial on Dev Raw Hardware (S2-S6, B = {bw:.0f} s) ---", flush=True)
+    rows = []
+    for fid in ("systolic", "max_slope", "foot"):
+        if fid not in caches:
+            caches[fid] = _dev_hw_windows(fid)
+        rows.append({"fiducial": fid, "bandwidth_s": bw, **_dev_hw_loso(caches[fid], bw)})
+    df_fid = pd.DataFrame(rows)
+    df_fid.to_csv(OUT_DIR / "dev_fiducial_raw_hw.csv", index=False)
+    print(df_fid.to_string(index=False))
+    return df_bw, df_fid
+
+
+
 def eval_config_on_dev(segs: list[dict], cfg: SyncConfig, fiducial: str = "systolic") -> dict[str, float]:
     med_errs, drift_errs, lock_ok = [], [], []
     tq = np.linspace(0.0, 900.0, 40)
@@ -215,68 +310,10 @@ def main() -> None:
     print(df_w.to_string(index=False))
 
     # 4. Scan time-varying local bandwidth on S2-S6 raw unclipped hardware (holding out 180s)
-    print("\n--- 4. Time-Varying Local Bandwidth Scan on Dev Raw Hardware (S2-S6) ---", flush=True)
-    from d3_verify_nonstationary_drift import find_exact_slice, fit_local_robust_trajectory
-    z = zipfile.ZipFile(WESAD_ZIP)
-    dev_hw_cache = []
-    for sid in DEV_SIDS:
-        with open(WESAD_DIR / sid / f"{sid}.pkl", "rb") as fp:
-            d_pkl = pickle.load(fp, encoding="latin1")
-        ce_pkl = d_pkl["signal"]["chest"]["ECG"].ravel()
-        wb_pkl = d_pkl["signal"]["wrist"]["BVP"].ravel()
-        e4z = zipfile.ZipFile(io.BytesIO(z.read(f"WESAD/{sid}/{sid}_E4_Data.zip")))
-        bvp_raw = pd.read_csv(io.BytesIO(b"\n".join(e4z.read("BVP.csv").splitlines()[2:])), header=None).values.ravel().astype(np.float64)
-        with z.open(f"WESAD/{sid}/{sid}_respiban.txt") as f:
-            rb = pd.read_csv(f, sep="\t", skiprows=3, header=None, usecols=[2], dtype=np.int32, engine="c").values.ravel()
-        ecg_raw = (rb.astype(np.float64) / 65536.0 - 0.5) * 3.0
-        Tc = len(ecg_raw) / 700.0
-        ic_pkl = find_exact_slice(ecg_raw, ce_pkl)
-        iw_pkl = find_exact_slice(bvp_raw, wb_pkl)
-        t_c_start = ic_pkl / 700.0
-        pkl_offset = t_c_start - iw_pkl / 64.0
-        margin = 180.0
-        ecg_mid = ecg_raw[int(margin * 700) : int((Tc - margin) * 700)]
-        r_pk = detect_ecg_rpeaks(ecg_mid, 700.0, refine_subsample=True)
-        p_pk = detect_ppg_peaks(bvp_raw, 64.0, refine_subsample=True)
-        ev = CardiacEvents(r_pk, p_pk, len(ecg_mid) / 700.0, len(bvp_raw) / 64.0, sid)
-        cfg_bs = SyncConfig(ptt_prior_s=0.250, window_s=45.0, step_s=20.0, fine_search_lag_s=5.0, max_coarse_lag_s=2000.0, bootstrap_draws=0)
-        _, _, _, raw_w = dual_scale_xcorr(ev, cfg_bs)
-        glob_wins = [
-            WindowEstimate(
-                center_time_s=w.center_time_s + margin,
-                quality=w.quality,
-                candidates=tuple(CandidatePeak(c.offset_s + margin, c.correlation, c.rank) for c in w.candidates),
-                selected_offset_s=w.candidates[0].offset_s + margin,
-                selected_rank=1,
-                was_rescued=False,
-                retained=True,
-            )
-            for w in raw_w
-        ]
-        dev_hw_cache.append((sid, t_c_start, pkl_offset, glob_wins))
-        del d_pkl
-
-    bw_rows = []
-    for bw in (360.0, 480.0, 600.0, 750.0, 900.0):
-        res_list = []
-        for sid, t_s, pkl_off, gw in dev_hw_cache:
-            pred, _, _, _ = fit_local_robust_trajectory(gw, np.array([t_s]), bandwidth_s=bw, min_neighbors=8)
-            res_list.append(pkl_off - float(pred[0]))
-        vals = np.array(res_list)
-        loso = [abs(vals[i] - float(np.median(np.delete(vals, i)))) * 1000.0 for i in range(len(vals))]
-        bw_rows.append({
-            "bandwidth_s": bw,
-            "med_res_s": round(float(np.median(vals)), 4),
-            "span_ms": round(float((vals.max() - vals.min()) * 1000.0), 1),
-            "dev_loso_med_ms": round(float(np.median(loso)), 1),
-            "dev_loso_max_ms": round(float(np.max(loso)), 1),
-        })
-    df_bw = pd.DataFrame(bw_rows)
-    df_bw.to_csv(OUT_DIR / "dev_tv_bandwidth_scan.csv", index=False)
-    print(df_bw.to_string(index=False))
+    df_bw, df_fid_hw = scan_dev_raw_hardware()
 
     # Freeze best parameters strictly from dev split
-    best_bw = float(df_bw.sort_values(["dev_loso_med_ms", "span_ms"]).iloc[0]["bandwidth_s"])
+    best_bw = select_bandwidth(df_bw)
     frozen = {
         "dev_subjects": DEV_SIDS,
         "test_subjects_wesad": ["S7", "S8", "S9", "S10", "S11", "S13", "S14", "S15", "S16", "S17"],
@@ -306,4 +343,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if "--raw-hw-only" in sys.argv:
+        scan_dev_raw_hardware()  # steps 4/4b only; leaves frozen_config.json untouched
+    else:
+        main()

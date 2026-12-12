@@ -26,12 +26,13 @@ default, or point `BEATSYNC_DATA` at another folder:
 
 | Step | Script | Writes | Used for |
 |---|---|---|---|
-| 1 | `dev_freeze_and_ablate.py` | `results/dev_freeze/` (incl. `frozen_config.json`) | Parameter selection on the S2–S6 development split only; Fig. 1b, Table S1 |
+| 1 | `dev_freeze_and_ablate.py` | `results/dev_freeze/` (incl. `frozen_config.json`) | Parameter selection on the S2–S6 development split only, including the raw-hardware Local-TV bandwidth rule (`select_bandwidth`) and PPG fiducial comparison (`dev_fiducial_raw_hw.csv`); Fig. 1b, Table S1. `--raw-hw-only` reruns just these raw-hardware scans without touching `frozen_config.json` |
 | 2 | `run_e1_e2_e3_e8_wesad.py` | `results/e1_e2_e3_wesad/` | 50 held-out warped segments (Table 1 WESAD column, Fig. 2a, Table S5); 15 raw sessions with start/end markers (Sec. III-B, Fig. 1a WESAD column, Fig. 2b, Table S2); PAT sweep (Table S1) |
 | 3 | `e2b_end_tap_followup.py` | `results/e1_e2_e3_wesad/e2b_*.csv`, `results/e5_e6_external/e6c_beat_scale_errors.json` | E4 BVP/ACC stream end times, per-session end-error decomposition, clinical beat-scale error counts and McNemar test |
 | 4 | `run_e5_e6_external_cohorts.py` | `results/e5_e6_external/` | BIDMC and MIMIC PERform AF/Non-AF (Table 1, Fig. 1a), PPG-DaLiA activities and motion/cadence stress (Fig. 2c, Table S3) |
 | 5 | `run_e7_nonideal_clocks.py` | `results/e7_nonideal/` | Time-varying drift, jitter, packet loss, clock jumps (Table S4) |
 | 6 | `run_e9_galaxyppg.py` | `results/e9_galaxyppg/` | Second raw asynchronous wearable cohort: Polar H10 + 25-Hz Galaxy Watch 5 and Polar H10 + 64-Hz E4, plus WESAD-to-GalaxyPPG zero-shot E4 transfer (Table 1 Galaxy-GW5 column, Fig. 1a GalaxyPPG groups, Sec. III-B, Table S6) |
+| 6b | `e9b_p15_clock_step_segments.py` | `results/e9_galaxyppg/e9b_p15_clock_step_segments.csv` | Segment-wise (pre-/post-step) evaluation of the silent −3.0 s Galaxy Watch 5 clock step in P15 (Sec. III-B, Table S6 note 2); run after step 6 |
 | 7 | `make_revision_figures.py` | `figures/` | Graphical abstract, Fig. 1, Fig. 2 (set `BEATSYNC_PAPER_FIGS` to also copy them elsewhere) |
 | 8 | `export_package_tables.py` | `src/beatsync/data/*.csv` | Bundled tables used by `beatsync benchmark` |
 

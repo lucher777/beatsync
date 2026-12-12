@@ -1,5 +1,5 @@
 """Generate publication-grade vector PDF + 600 DPI PNG figures for the revised
-IEEE Sensors Letters manuscript (beatsync v0.2.2).
+IEEE Sensors Letters manuscript (beatsync v0.2.3).
 """
 from __future__ import annotations
 

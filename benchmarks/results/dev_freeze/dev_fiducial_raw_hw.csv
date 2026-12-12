@@ -1,0 +1,4 @@
+fiducial,bandwidth_s,med_res_s,span_ms,dev_loso_med_ms,dev_loso_max_ms
+systolic,480.0,1.377,158.5,34.2,125.8
+max_slope,480.0,1.2444,126.4,71.3,109.4
+foot,480.0,1.1716,126.0,70.0,108.4

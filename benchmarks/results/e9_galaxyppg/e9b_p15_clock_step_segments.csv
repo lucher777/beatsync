@@ -1,0 +1,21 @@
+segment,t_eff_s,acc_lag_s,acc_r,method,loso_err_ms
+pre_step_0-2000s,1131.3,-5.965,0.461,Sedys et al. (2026),651970.7
+pre_step_0-2000s,1131.3,-5.965,0.461,IBI-XCorr + Theil-Sen,341189.4
+pre_step_0-2000s,1131.3,-5.965,0.461,HR-DTW + Affine,342821.8
+pre_step_0-2000s,1131.3,-5.965,0.461,Event-Set RANSAC,136.5
+pre_step_0-2000s,1131.3,-5.965,0.461,Single-Scale Coarse (120 ms),128.5
+pre_step_0-2000s,1131.3,-5.965,0.461,Single-Scale Fine (35 ms),120.6
+pre_step_0-2000s,1131.3,-5.965,0.461,Coarse + Nearest-Beat OLS,111.0
+pre_step_0-2000s,1131.3,-5.965,0.461,Ablation: No Slip Rescue,84.4
+pre_step_0-2000s,1131.3,-5.965,0.461,beatsync (Affine),120.6
+pre_step_0-2000s,1131.3,-5.965,0.461,beatsync (Local-TV),130.0
+post_step_2500s-end,3634.2,-8.909,0.958,Sedys et al. (2026),654915.0
+post_step_2500s-end,3634.2,-8.909,0.958,IBI-XCorr + Theil-Sen,337824.6
+post_step_2500s-end,3634.2,-8.909,0.958,HR-DTW + Affine,339877.6
+post_step_2500s-end,3634.2,-8.909,0.958,Event-Set RANSAC,3054.8
+post_step_2500s-end,3634.2,-8.909,0.958,Single-Scale Coarse (120 ms),3028.5
+post_step_2500s-end,3634.2,-8.909,0.958,Single-Scale Fine (35 ms),3010.5
+post_step_2500s-end,3634.2,-8.909,0.958,Coarse + Nearest-Beat OLS,3076.9
+post_step_2500s-end,3634.2,-8.909,0.958,Ablation: No Slip Rescue,2653.9
+post_step_2500s-end,3634.2,-8.909,0.958,beatsync (Affine),3010.5
+post_step_2500s-end,3634.2,-8.909,0.958,beatsync (Local-TV),19.9
